@@ -1,0 +1,50 @@
+using Microsoft.EntityFrameworkCore;
+using WashGo.Domain.Entities;
+
+namespace WashGo.Infrastructure.Persistence;
+
+public class ApplicationDbContext : DbContext
+{
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        : base(options)
+    {
+    }
+
+    public DbSet<User> Users => Set<User>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.ToTable("Users");
+
+            entity.HasKey(u => u.Id);
+
+            entity.Property(u => u.Nome)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(u => u.Email)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            entity.HasIndex(u => u.Email)
+                .IsUnique();
+
+            entity.Property(u => u.SenhaHash)
+                .IsRequired();
+
+            entity.Property(u => u.Telefone)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.Property(u => u.Foto)
+                .HasMaxLength(500);
+
+            entity.Property(u => u.TipoUsuario)
+                .IsRequired();
+        });
+    }
+}

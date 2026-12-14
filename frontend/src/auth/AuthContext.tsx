@@ -1,0 +1,71 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { api, TOKEN_KEY } from '../lib/api'
+import type { AuthResponse, LoginPayload, Me, RegisterPayload } from '../types'
+
+interface AuthContextValue {
+  user: Me | null
+  loading: boolean
+  login: (payload: LoginPayload) => Promise<void>
+  register: (payload: RegisterPayload) => Promise<void>
+  logout: () => void
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<Me | null>(null)
+  const [loading, setLoading] = useState(() => localStorage.getItem(TOKEN_KEY) !== null)
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY)
+    setUser(null)
+  }, [])
+
+  const loadMe = useCallback(async () => {
+    const { data } = await api.get<Me>('/api/auth/me')
+    setUser(data)
+  }, [])
+
+  // Ao abrir o site, se houver token salvo, confirma com o backend quem é o usuário
+  useEffect(() => {
+    if (!localStorage.getItem(TOKEN_KEY)) return
+    loadMe()
+      .catch(logout) // token expirado/inválido
+      .finally(() => setLoading(false))
+  }, [loadMe, logout])
+
+  const authenticate = useCallback(
+    async (request: Promise<{ data: AuthResponse }>) => {
+      const { data } = await request
+      localStorage.setItem(TOKEN_KEY, data.token)
+      await loadMe()
+    },
+    [loadMe],
+  )
+
+  const login = useCallback(
+    (payload: LoginPayload) => authenticate(api.post<AuthResponse>('/api/auth/login', payload)),
+    [authenticate],
+  )
+
+  const register = useCallback(
+    (payload: RegisterPayload) =>
+      authenticate(api.post<AuthResponse>('/api/auth/register', payload)),
+    [authenticate],
+  )
+
+  const value = useMemo(
+    () => ({ user, loading, login, register, logout }),
+    [user, loading, login, register, logout],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth deve ser usado dentro de <AuthProvider>')
+  return ctx
+}
