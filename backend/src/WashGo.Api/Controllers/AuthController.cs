@@ -30,7 +30,7 @@ public class AuthController(IAuthService authService) : ControllerBase
         // "sub" fica como "sub" porque desligamos o MapInboundClaims no Program.cs.
         var sub = User.FindFirstValue("sub");
 
-        if (!int.TryParse(sub, out var userId))
+        if (!Guid.TryParse(sub, out var userId))
             return Unauthorized();
 
         return Ok(await authService.GetMeAsync(userId));

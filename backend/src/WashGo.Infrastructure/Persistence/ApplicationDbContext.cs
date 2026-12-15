@@ -11,6 +11,8 @@ public class ApplicationDbContext : DbContext
     }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<CarWash> CarWashes => Set<CarWash>();
+    public DbSet<BusinessHours> Horarios => Set<BusinessHours>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -46,5 +48,7 @@ public class ApplicationDbContext : DbContext
             entity.Property(u => u.TipoUsuario)
                 .IsRequired();
         });
+
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 }

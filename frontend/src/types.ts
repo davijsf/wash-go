@@ -28,3 +28,36 @@ export interface LoginPayload {
   email: string
   senha: string
 }
+
+export interface BusinessHours {
+  diaSemana: number // 0 = domingo ... 6 = sábado
+  abertura: string // "HH:mm"
+  fechamento: string // "HH:mm"
+}
+
+export interface CarWash {
+  id: string
+  nome: string
+  descricao: string | null
+  telefone: string | null
+  rua: string
+  numero: string
+  bairro: string
+  cidade: string
+  estado: string
+  cep: string | null
+  horarios: BusinessHours[]
+}
+
+export interface SaveCarWashPayload {
+  nome: string
+  descricao: string
+  telefone: string
+  rua: string
+  numero: string
+  bairro: string
+  cidade: string
+  estado: string
+  cep: string
+  horarios: BusinessHours[]
+}

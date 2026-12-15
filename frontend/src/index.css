@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
 body {
-  @apply bg-slate-950 text-slate-100 antialiased;
+  background-color: rgb(2 6 23);
+  color: rgb(241 245 249);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }

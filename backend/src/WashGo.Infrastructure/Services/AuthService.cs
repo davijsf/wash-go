@@ -106,7 +106,7 @@ public class AuthService : IAuthService
         return ToAuthResponse(user);
     }
 
-    public async Task<MeResponse> GetMeAsync(int userId)
+    public async Task<MeResponse> GetMeAsync(Guid userId)
     {
         var user = await _context.Users
             .AsNoTracking()

@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using WashGo.Domain.Enums;
 
 public class User {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     [Required]
     [MaxLength(80)]

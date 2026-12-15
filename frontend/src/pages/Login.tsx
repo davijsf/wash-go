@@ -30,7 +30,7 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout title="Entrar" subtitle="Acesse sua conta para agendar ou gerenciar seu lava-jato.">
+    <AuthLayout>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="email" className="mb-1 block text-sm text-slate-300">E-mail</label>

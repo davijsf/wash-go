@@ -36,6 +36,9 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
+// Serviços de cadastro de horários
+builder.Services.AddScoped<ICarWashService, CarWashService>();
+
 // JWT
 var jwt = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
     ?? throw new InvalidOperationException("Seção Jwt não configurada.");

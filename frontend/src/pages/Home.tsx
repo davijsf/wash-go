@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 
 export default function Home() {
@@ -29,6 +30,14 @@ export default function Home() {
           <dd>{user.tipoUsuario === 'DONO' ? 'Dono de lava-jato' : 'Cliente'}</dd>
         </dl>
       </section>
+
+      {user.tipoUsuario === 'DONO' && (
+        <Link to="/meu-lava-jato"
+          className="mt-4 block rounded-2xl border border-sky-400/40 bg-sky-400/10 p-5 transition hover:bg-sky-400/20">
+          <span className="block font-semibold">Meu lava-jato →</span>
+          <span className="block text-sm text-slate-400">Endereço, horários de funcionamento e dados do negócio.</span>
+        </Link>
+      )}
     </main>
   )
 }
