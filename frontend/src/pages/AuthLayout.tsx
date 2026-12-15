@@ -6,7 +6,7 @@ export function AuthLayout({ title, subtitle, children }: {
   children?: ReactNode
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10 text-slate-100">
       <div className="w-full max-w-md">
         <p className="mb-6 text-center text-3xl font-bold tracking-tight">
           Wash<span className="text-sky-400">Go</span>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WashGo.Domain.Entities;
+using WashGo.Domain.Enums;
 
 namespace WashGo.Infrastructure.Persistence;
 
@@ -13,6 +14,10 @@ public class ApplicationDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<CarWash> CarWashes => Set<CarWash>();
     public DbSet<BusinessHours> Horarios => Set<BusinessHours>();
+    public DbSet<ServiceType> ServiceTypes => Set<ServiceType>();
+    public DbSet<ServicePrice> ServicePrices => Set<ServicePrice>();
+    public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

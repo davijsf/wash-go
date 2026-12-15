@@ -124,8 +124,8 @@ export default function MyCarWash() {
   if (loading) return <p className="p-8 text-slate-400">Carregando...</p>
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10">
-      <Link to="/" className="text-sm text-sky-400 hover:underline">← Voltar</Link>
+    <main className="w-full max-w-3xl text-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-3"><Link to="/" className="text-sm text-sky-600 hover:underline">← Voltar ao painel</Link><Link to="/servicos" className="rounded-lg bg-cyan-600 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-700">Gerenciar serviços →</Link></div>
       <h1 className="mb-1 mt-3 text-2xl font-bold">Meu lava-jato</h1>
       <p className="mb-6 text-sm text-slate-400">
         {jaCadastrado

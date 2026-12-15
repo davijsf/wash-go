@@ -22,6 +22,7 @@ public class CarWash
     public DateTime? AtualizadoEm{ get; set; }
 
     public List<BusinessHours> Horarios { get; set; } = [];
+    public List<ServiceType> Servicos { get; set; } = [];
 
    
 }

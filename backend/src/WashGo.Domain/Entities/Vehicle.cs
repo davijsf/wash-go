@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Runtime.InteropServices;
 using WashGo.Domain.Enums;
 
 namespace WashGo.Domain.Entities;
@@ -6,7 +7,7 @@ namespace WashGo.Domain.Entities;
 public class Vehicle 
 {
     public int Id { get; set; }
-    public int UserId { get; set; }
+    public Guid UserId { get; set; }
 
     [Required]
     [MaxLength(50)]

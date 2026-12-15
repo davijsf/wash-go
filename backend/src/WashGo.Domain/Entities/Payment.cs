@@ -9,7 +9,7 @@ public class Payment
     public int Id { get; set; }
 
     // Relacionamento 1 para 1 (ou 1 para N se permitir gerar novo Pix após expirar)
-    public int BookingId { get; set; }
+    public Guid BookingId { get; set; }
     public Booking Booking { get; set; } = null!;
 
     [Column(TypeName = "decimal(18,2)")]

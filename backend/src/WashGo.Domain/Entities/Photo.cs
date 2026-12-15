@@ -8,11 +8,11 @@ public class Photo
     public int Id { get; set; }
 
     // Obrigatório: toda foto pertence a um lava jato
-    public int CarWashId { get; set; }
+    public Guid CarWashId { get; set; }
     public CarWash CarWash { get; set; } = null!;
 
     // Opcional: preenchido apenas quando a foto for de um agendamento
-    public int? BookingId { get; set; }
+    public Guid? BookingId { get; set; }
     public Booking? Booking { get; set; }
 
      // Caminho da imagem (URL do S3, Cloudinary, Azure Blob ou pasta local)

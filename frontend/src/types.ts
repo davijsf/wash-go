@@ -61,3 +61,28 @@ export interface SaveCarWashPayload {
   cep: string
   horarios: BusinessHours[]
 }
+
+
+export type VehicleCategory = 'Hatch' | 'Sedan' | 'Suv' | 'Pickup' | 'Motorcycle' | 'Van'
+
+export interface ServicePrice {
+  vehicleCategory: VehicleCategory
+  price: number
+}
+
+export interface WashService {
+  id: string
+  nome: string
+  descricao: string
+  duracaoMinutos: number
+  ativo: boolean
+  precos: ServicePrice[]
+}
+
+export interface SaveServicePayload {
+  nome: string
+  descricao: string
+  duracaoMinutos: number
+  ativo: boolean
+  precos: ServicePrice[]
+}

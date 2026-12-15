@@ -22,6 +22,43 @@ namespace WashGo.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("WashGo.Domain.Entities.Booking", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CarWashId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DataHora")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("VehicleId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CarWashId");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("VehicleId");
+
+                    b.ToTable("Bookings", (string)null);
+                });
+
             modelBuilder.Entity("WashGo.Domain.Entities.BusinessHours", b =>
                 {
                     b.Property<Guid>("Id")
@@ -120,6 +157,69 @@ namespace WashGo.Infrastructure.Migrations
                     b.ToTable("CarWashes");
                 });
 
+            modelBuilder.Entity("WashGo.Domain.Entities.ServicePrice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<Guid>("ServiceTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("VehicleCategory")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceTypeId", "VehicleCategory")
+                        .IsUnique();
+
+                    b.ToTable("ServicePrices", (string)null);
+                });
+
+            modelBuilder.Entity("WashGo.Domain.Entities.ServiceType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CarWashId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<TimeSpan>("DuracaoMinutos")
+                        .HasColumnType("interval");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CarWashId", "Nome")
+                        .IsUnique();
+
+                    b.ToTable("ServiceTypes", (string)null);
+                });
+
             modelBuilder.Entity("WashGo.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -161,6 +261,77 @@ namespace WashGo.Infrastructure.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("WashGo.Domain.Entities.Vehicle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Vehicles");
+                });
+
+            modelBuilder.Entity("WashGo.Domain.Entities.Booking", b =>
+                {
+                    b.HasOne("WashGo.Domain.Entities.CarWash", "CarWash")
+                        .WithMany()
+                        .HasForeignKey("CarWashId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WashGo.Domain.Entities.User", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WashGo.Domain.Entities.ServiceType", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WashGo.Domain.Entities.Vehicle", "Vehicle")
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CarWash");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Service");
+
+                    b.Navigation("Vehicle");
+                });
+
             modelBuilder.Entity("WashGo.Domain.Entities.BusinessHours", b =>
                 {
                     b.HasOne("WashGo.Domain.Entities.CarWash", null)
@@ -179,9 +350,38 @@ namespace WashGo.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WashGo.Domain.Entities.ServicePrice", b =>
+                {
+                    b.HasOne("WashGo.Domain.Entities.ServiceType", "ServiceType")
+                        .WithMany("Precos")
+                        .HasForeignKey("ServiceTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ServiceType");
+                });
+
+            modelBuilder.Entity("WashGo.Domain.Entities.ServiceType", b =>
+                {
+                    b.HasOne("WashGo.Domain.Entities.CarWash", "CarWash")
+                        .WithMany("Servicos")
+                        .HasForeignKey("CarWashId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CarWash");
+                });
+
             modelBuilder.Entity("WashGo.Domain.Entities.CarWash", b =>
                 {
                     b.Navigation("Horarios");
+
+                    b.Navigation("Servicos");
+                });
+
+            modelBuilder.Entity("WashGo.Domain.Entities.ServiceType", b =>
+                {
+                    b.Navigation("Precos");
                 });
 #pragma warning restore 612, 618
         }
