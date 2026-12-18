@@ -9,6 +9,8 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
 {
     public void Configure(EntityTypeBuilder<Booking> builder)
     {
+        builder.Property(p => p.Id).ValueGeneratedNever();
+        
         builder.ToTable("Bookings");
 
         builder.HasKey(b => b.Id);

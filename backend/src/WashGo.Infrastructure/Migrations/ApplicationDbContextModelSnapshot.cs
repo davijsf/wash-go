@@ -25,7 +25,6 @@ namespace WashGo.Infrastructure.Migrations
             modelBuilder.Entity("WashGo.Domain.Entities.Booking", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("CarWashId")
@@ -37,11 +36,17 @@ namespace WashGo.Infrastructure.Migrations
                     b.Property<DateTime>("DataHora")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<TimeSpan>("DuracaoMinutos")
+                        .HasColumnType("interval");
+
                     b.Property<Guid>("ServiceId")
                         .HasColumnType("uuid");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("numeric");
 
                     b.Property<int>("VehicleId")
                         .HasColumnType("integer");
@@ -115,7 +120,6 @@ namespace WashGo.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Descricao")
-                        .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
@@ -143,7 +147,6 @@ namespace WashGo.Infrastructure.Migrations
                         .HasColumnType("character varying(150)");
 
                     b.Property<string>("Telefone")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
@@ -160,7 +163,6 @@ namespace WashGo.Infrastructure.Migrations
             modelBuilder.Entity("WashGo.Domain.Entities.ServicePrice", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("Price")
@@ -184,7 +186,6 @@ namespace WashGo.Infrastructure.Migrations
             modelBuilder.Entity("WashGo.Domain.Entities.ServiceType", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("AtualizadoEm")

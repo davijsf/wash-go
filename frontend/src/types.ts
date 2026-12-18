@@ -74,7 +74,7 @@ export interface WashService {
   id: string
   nome: string
   descricao: string
-  duracaoMinutos: number
+  duracaoMinutos: string
   ativo: boolean
   precos: ServicePrice[]
 }
@@ -82,7 +82,7 @@ export interface WashService {
 export interface SaveServicePayload {
   nome: string
   descricao: string
-  duracaoMinutos: number
-  ativo: boolean
+  duracaoMinutos: string
+  status: 0 | 1
   precos: ServicePrice[]
 }

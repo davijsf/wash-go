@@ -8,8 +8,8 @@ public class CarWash
     public Guid DonoId { get; set; }
 
     public string Nome { get; set; } = string.Empty;
-    public string Descricao { get; set; } = string.Empty;
-    public string Telefone { get; set; } = string.Empty;
+    public string? Descricao { get; set; }
+    public string? Telefone { get; set; }
 
     public string Rua { get; set; } = string.Empty;
     public string Numero { get; set; } = string.Empty;

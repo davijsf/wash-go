@@ -62,8 +62,8 @@ public class CarWashService(ApplicationDbContext context) : ICarWashService
         }
 
         carWash.Nome = nome;
-        carWash.Descricao = CleanOrNull(request.Descricao)!;
-        carWash.Telefone = CleanOrNull(request.Telefone)!;
+        carWash.Descricao = CleanOrNull(request.Descricao);
+        carWash.Telefone = CleanOrNull(request.Telefone);
         carWash.Rua = rua;
         carWash.Numero = numero;
         carWash.Bairro = bairro;

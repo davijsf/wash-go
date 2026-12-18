@@ -9,6 +9,8 @@ public class ServicePriceConfiguration : IEntityTypeConfiguration<ServicePrice>
 {
     public void Configure(EntityTypeBuilder<ServicePrice> builder)
     {
+        builder.Property(p => p.Id).ValueGeneratedNever();
+        
         builder.ToTable("ServicePrices");
 
         builder.HasKey(p => p.Id);

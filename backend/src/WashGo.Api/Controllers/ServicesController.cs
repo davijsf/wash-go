@@ -33,6 +33,7 @@ public class ServicesController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = "DONO")]
     public async Task<IActionResult> GetAll()
     {
         try
@@ -47,6 +48,7 @@ public class ServicesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "DONO")]
     public async Task<IActionResult> Create(
         [FromBody] CreateServiceRequest request)
     {
@@ -74,6 +76,7 @@ public class ServicesController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = "DONO")]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateServiceRequest request)
@@ -103,6 +106,7 @@ public class ServicesController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "DONO")]
     public async Task<IActionResult> Delete(Guid id)
     {
         try

@@ -9,6 +9,8 @@ public class ServiceTypeConfiguration : IEntityTypeConfiguration<ServiceType>
 {
     public void Configure(EntityTypeBuilder<ServiceType> builder)
     {
+        builder.Property(p => p.Id).ValueGeneratedNever();
+        
         builder.ToTable("ServiceTypes");
 
         builder.HasKey(s => s.Id);

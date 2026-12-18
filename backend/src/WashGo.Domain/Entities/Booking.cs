@@ -6,18 +6,20 @@ namespace WashGo.Domain.Entities;
 public class Booking
 {
     public Guid Id { get; set; }
-
     public Guid ClientId { get; set; }
     public Guid CarWashId { get; set; }
     public Guid ServiceId { get; set; }
-
     public int VehicleId { get; set; }
 
     [Required]
-    public DateTime DataHora { get; set; }
+    public DateTime DataHora { get; set; } // UTC
+
+    // Snapshot dos dados comerciais no momento da reserva.
+    public TimeSpan DuracaoMinutos { get; set; }
+    public decimal Valor { get; set; }
 
     [Required]
-    public BookingStatusEnu Status { get; set; }
+    public BookingStatusEnu Status { get; set; } = BookingStatusEnu.Pending;
 
     public User Client { get; set; } = null!;
     public ServiceType Service { get; set; } = null!;

@@ -6,7 +6,7 @@ type Props = { children: ReactNode }
 
 const navItems = [
   { label: 'Visão geral', to: '/', icon: '⌂', active: true },
-  { label: 'Agendamentos', icon: '▦', active: false },
+  { label: 'Agendamentos', to: '/agendamentos', icon: '▦', active: false },
   { label: 'Serviços e preços', to: '/servicos', icon: '✦', active: true },
   { label: 'Meu lava-jato', to: '/meu-lava-jato', icon: '⌖', active: true },
   { label: 'Pagamentos', icon: '＄', active: false },
@@ -50,7 +50,11 @@ export default function OwnerLayout({ children }: Props) {
       <div className="min-w-0 flex-1 lg:ml-64">
         <header className="sticky top-0 z-20 hidden h-[72px] items-center justify-between border-b border-slate-200 bg-white/90 px-8 backdrop-blur lg:flex">
           <div><p className="text-xs text-slate-400">Painel administrativo</p><p className="text-sm font-semibold text-slate-700">Bem-vindo de volta, {user?.nome?.split(' ')[0]}</p></div>
-          <div className="flex items-center gap-3"><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"/>Conta ativa</span><button onClick={() => { logout(); navigate('/login', { replace: true }) }} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Sair</button></div>
+          <button
+            onClick={logout}
+            className="rounded-lg border-2 border-red-500 px-3 py-1.5 text-sm font-bold text-red-500 transition hover:border-[3px] hover:font-bold hover:text-red-800">
+            Sair
+          </button>
         </header>
         <main className="mx-auto w-full max-w-[1440px] p-4 sm:p-6 lg:p-8">{children}</main>
       </div>

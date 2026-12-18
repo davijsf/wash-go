@@ -10,14 +10,20 @@ function StatCard({ label, value, helper, icon }: { label: string; value: string
 }
 
 function OwnerDashboard() {
-  const { user } = useAuth()
   const [services, setServices] = useState<WashService[]>([])
   const [serviceError, setServiceError] = useState('')
 
   useEffect(() => {
     api.get<WashService[]>('/api/carwashes/me/services')
       .then(({ data }) => setServices(data))
-      .catch((error) => setServiceError(getErrorMessage(error)))
+      .catch((error) => {
+        if (error.response?.status == 404) {
+          setServices([])
+          return
+        }
+
+        setServiceError(getErrorMessage(error))
+      })
   }, [])
 
   const activeServices = services.filter((service) => service.ativo).length
@@ -54,7 +60,14 @@ function OwnerDashboard() {
 function ClientHome() {
   const { user, logout } = useAuth()
   if (!user) return null
-  return <main className="mx-auto max-w-2xl px-4 py-12"><header className="mb-8 flex items-center justify-between"><p className="text-2xl font-bold">Wash<span className="text-cyan-500">Go</span> 🚘</p><button onClick={logout} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">Sair</button></header><section className="rounded-2xl border border-slate-200 bg-white p-6"><h1 className="text-xl font-semibold">Olá, {user.nome}!</h1><p className="mt-2 text-sm text-slate-500">A área de agendamentos para clientes estará disponível em breve.</p></section></main>
+  return <main className="mx-auto max-w-2xl px-4 py-12">
+    <header className="mb-8 flex items-center justify-between"><p className="text-2xl font-bold">Wash<span className="text-cyan-500">Go</span> 🚘</p>
+    <button
+      onClick={logout}
+      className="rounded-lg border border-red-300 px-3 py-1.5 text-sm transition hover:border-red-400 hover:bg-red-50 hover:text-red-600">
+      Sair
+    </button>
+    </header><section className="rounded-2xl border border-slate-200 bg-white p-6"><h1 className="text-xl font-semibold">Olá, {user.nome}!</h1><p className="mt-2 text-sm text-slate-500">A área de agendamentos para clientes estará disponível em breve.</p></section></main>
 }
 
 export default function Home() {

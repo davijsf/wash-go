@@ -20,7 +20,7 @@ export function AuthLayout({ title, subtitle, children }: {
 }
 
 export const inputClass =
-  'w-full scheme-dark rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none ' +
+  'w-full scheme-dark rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-400 outline-none ' +
   'focus:border-sky-400 focus:ring-1 focus:ring-sky-400'
 
 export const buttonClass =

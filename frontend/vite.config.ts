@@ -11,5 +11,7 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+    host: true, 
+    watch: { usePolling: true },
   },
 })

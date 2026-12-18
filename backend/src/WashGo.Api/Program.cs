@@ -41,6 +41,7 @@ builder.Services.AddScoped<ICarWashService, CarWashService>();
 
 // Serviços do lava-jato
 builder.Services.AddScoped<IServiceService, ServiceService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
 
 // JWT
 var jwt = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()

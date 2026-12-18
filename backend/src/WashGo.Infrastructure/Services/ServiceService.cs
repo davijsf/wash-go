@@ -73,9 +73,9 @@ public class ServiceService : IServiceService
     }
 
     public async Task<ServiceResponse> UpdateAsync(
-        Guid donoId,
-        Guid serviceId,
-        UpdateServiceRequest request)
+    Guid donoId,
+    Guid serviceId,
+    UpdateServiceRequest request)
     {
         var carWash = await GetCarWashAsync(donoId);
 
@@ -83,6 +83,12 @@ public class ServiceService : IServiceService
             request.Nome,
             request.DuracaoMinutos,
             request.Precos
+        );
+
+        await ValidateUniqueNameAsync(
+            carWash.Id,
+            request.Nome,
+            serviceId
         );
 
         var service = await _context.ServiceTypes
@@ -95,33 +101,54 @@ public class ServiceService : IServiceService
         if (service is null)
             throw new KeyNotFoundException("Serviço não encontrado.");
 
-        await ValidateUniqueNameAsync(
-            carWash.Id,
-            request.Nome,
-            serviceId
-        );
-
+        // Atualiza os dados principais do serviço
         service.Nome = request.Nome.Trim();
         service.Descricao = request.Descricao.Trim();
         service.DuracaoMinutos = request.DuracaoMinutos;
+        service.Status = request.Status;
         service.AtualizadoEm = DateTime.UtcNow;
-        service.Status = ServiceStatusEnu.ATIVO;
 
-        // Substitui os preços anteriores pelos novos.
-        _context.ServicePrices.RemoveRange(service.Precos);
+        // Organiza os preços recebidos por categoria
+        var precosRecebidos = request.Precos.ToDictionary(
+            p => p.VehicleCategory
+        );
 
-        service.Precos = request.Precos.Select(p => new ServicePrice
+        // Atualiza ou remove os preços existentes
+        foreach (var precoExistente in service.Precos.ToList())
         {
-            Id = Guid.NewGuid(),
-            ServiceTypeId = service.Id,
-            VehicleCategory = p.VehicleCategory,
-            Price = p.Price
-        }).ToList();
+            if (precosRecebidos.TryGetValue(
+                precoExistente.VehicleCategory,
+                out var precoRecebido))
+            {
+                precoExistente.Price = precoRecebido.Price;
 
+                // Categoria já processada
+                precosRecebidos.Remove(precoExistente.VehicleCategory);
+            }
+            else
+            {
+                // Categoria não enviada: remove o preço
+                _context.ServicePrices.Remove(precoExistente);
+            }
+        }
+
+        // Adiciona os preços das categorias novas
+        foreach (var precoNovo in precosRecebidos.Values)
+        {
+            service.Precos.Add(new ServicePrice
+            {
+                ServiceTypeId = service.Id,
+                VehicleCategory = precoNovo.VehicleCategory,
+                Price = precoNovo.Price
+            });
+        }
+
+        // Persiste as alterações
         await _context.SaveChangesAsync();
 
         return MapToResponse(service);
     }
+
 
     public async Task DeleteAsync(Guid donoId, Guid serviceId)
     {
@@ -228,7 +255,7 @@ public class ServiceService : IServiceService
             Nome = service.Nome,
             Descricao = service.Descricao,
             DuracaoMinutos = service.DuracaoMinutos,
-            Status = ServiceStatusEnu.ATIVO,
+            Status = service.Status,
             Precos = service.Precos.Select(p => new ServicePriceRequest
             {
                 VehicleCategory = p.VehicleCategory,
