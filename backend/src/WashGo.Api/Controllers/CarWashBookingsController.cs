@@ -2,28 +2,25 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WashGo.Application.DTOs.Bookings;
 using WashGo.Application.Interfaces;
-using WashGo.Domain.Enums;
 
 namespace WashGo.Api.Controllers;
 
 [ApiController]
-[Route("api/carwashes/me/bookings")]
+[Route("api/bookings/carwash")]
 [Authorize(Roles = "DONO")]
-public class CarWashBookingsController(IBookingService bookingService)
-    : ControllerBase
+public class CarWashBookingsController(IBookingService bookingService) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetMine([FromQuery] DateOnly? data)
+    public async Task<IActionResult> GetBookings([FromQuery] DateOnly? data = null)
     {
-        var donoId = GetUserId();
-
-        var result = await bookingService.GetCarWashBookingsAsync(
-            donoId,
+        var bookings = await bookingService.GetCarWashBookingsAsync(
+            GetUserId(),
             data
         );
 
-        return Ok(result);
+        return Ok(bookings);
     }
 
     [HttpPatch("{id:guid}/status")]
@@ -31,15 +28,13 @@ public class CarWashBookingsController(IBookingService bookingService)
         Guid id,
         [FromBody] UpdateBookingStatusRequest request)
     {
-        var donoId = GetUserId();
-
-        var result = await bookingService.UpdateStatusAsync(
-            donoId,
+        var booking = await bookingService.UpdateStatusAsync(
+            GetUserId(),
             id,
             request.Status
         );
 
-        return Ok(result);
+        return Ok(booking);
     }
 
     private Guid GetUserId()
@@ -50,9 +45,4 @@ public class CarWashBookingsController(IBookingService bookingService)
             ? id
             : throw new UnauthorizedAccessException("Token inválido.");
     }
-}
-
-public class UpdateBookingStatusRequest
-{
-    public BookingStatusEnu Status { get; set; }
 }

@@ -102,13 +102,32 @@ public class CarWashService(ApplicationDbContext context) : ICarWashService
             await context.SaveChangesAsync();
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException
-                                           { SqlState: PostgresErrorCodes.UniqueViolation })
+            { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             // Duas requisições simultâneas tentando criar o primeiro lava-jato da mesma conta
             throw new ConflictException("Você já possui um lava-jato cadastrado.");
         }
 
         return ToResponse(carWash);
+    }
+
+    public async Task<List<PublicCarWashResponse>> GetAllAsync()
+    {
+        return await context.CarWashes
+            .AsNoTracking()
+            .OrderBy(c => c.Nome)
+            .Select(c => new PublicCarWashResponse
+            {
+                Id = c.Id,
+                Nome = c.Nome,
+                Descricao = c.Descricao,
+                Rua = c.Rua,
+                Numero = c.Numero,
+                Bairro = c.Bairro,
+                Cidade = c.Cidade,
+                Estado = c.Estado
+            })
+            .ToListAsync();
     }
 
     // ---------- helpers ----------

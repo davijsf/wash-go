@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import OwnerLayout from '../components/OwnerLayout'
 import { api, getErrorMessage } from '../lib/api'
 import type { WashService } from '../types'
+import ClientHome from './ClientHome'
 
 function StatCard({ label, value, helper, icon }: { label: string; value: string; helper: string; icon: string }) {
   return <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-start justify-between"><p className="text-sm font-medium text-slate-500">{label}</p><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-50 text-lg text-cyan-700">{icon}</span></div><p className="mt-4 text-3xl font-bold tracking-tight text-slate-900">{value}</p><p className="mt-1 text-xs text-slate-400">{helper}</p></article>
@@ -57,18 +58,28 @@ function OwnerDashboard() {
   </OwnerLayout>
 }
 
-function ClientHome() {
-  const { user, logout } = useAuth()
-  if (!user) return null
-  return <main className="mx-auto max-w-2xl px-4 py-12">
-    <header className="mb-8 flex items-center justify-between"><p className="text-2xl font-bold">Wash<span className="text-cyan-500">Go</span> 🚘</p>
-    <button
-      onClick={logout}
-      className="rounded-lg border border-red-300 px-3 py-1.5 text-sm transition hover:border-red-400 hover:bg-red-50 hover:text-red-600">
-      Sair
-    </button>
-    </header><section className="rounded-2xl border border-slate-200 bg-white p-6"><h1 className="text-xl font-semibold">Olá, {user.nome}!</h1><p className="mt-2 text-sm text-slate-500">A área de agendamentos para clientes estará disponível em breve.</p></section></main>
-}
+// function ClientHome() {
+//   const { user } = useAuth()
+//   if (!user) return null
+//   return (
+//     <ClientLayout>
+//       <section className="rounded-2xl border border-slate-200 bg-white p-6">
+//         <h1 className="text-xl font-semibold">Olá, {user.nome}!</h1>
+//         <p className="mt-2 text-sm text-slate-500">
+//           Escolha um lava-jato, o serviço e o horário para agendar.
+//         </p>
+//         <div className="mt-5 flex flex-wrap gap-2">
+//           <Link to="/agendar" className="rounded-xl bg-cyan-600 px-5 py-3 text-sm font-semibold text-white hover:bg-cyan-700">
+//             Agendar agora
+//           </Link>
+//           <Link to="/meus-agendamentos" className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+//             Meus agendamentos
+//           </Link>
+//         </div>
+//       </section>
+//     </ClientLayout>
+//   )
+// }
 
 export default function Home() {
   const { user } = useAuth()

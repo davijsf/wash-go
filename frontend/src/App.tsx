@@ -1,12 +1,15 @@
-
 import { Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './auth/ProtectedRoute'
+
 import Home from './pages/Home'
 import Login from './pages/Login'
 import MyCarWash from './pages/MyCarWash'
 import Register from './pages/Register'
 import Services from './pages/Services'
 import Bookings from './pages/Bookings'
+import Book from './pages/Book'
+import MyBookings from './pages/MyBookings'
+
 import OwnerLayout from './components/OwnerLayout'
 
 export default function App() {
@@ -17,6 +20,11 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<Home />} />
+      </Route>
+
+      <Route element={<ProtectedRoute role="CLIENTE" />}>
+        <Route path='/agendar' element={<Book />}/>
+        <Route path='/meus-agendamentos' element={<MyBookings />}/>
       </Route>
 
       <Route element={<ProtectedRoute role="DONO" />}>

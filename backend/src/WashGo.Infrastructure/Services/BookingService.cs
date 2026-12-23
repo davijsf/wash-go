@@ -1,6 +1,6 @@
-using System.Data;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using WashGo.Application.Common;
 using WashGo.Application.DTOs.Bookings;
 using WashGo.Application.Exceptions;
 using WashGo.Application.Interfaces;
@@ -12,23 +12,59 @@ namespace WashGo.Infrastructure.Services;
 
 public class BookingService(ApplicationDbContext context) : IBookingService
 {
+    private const int SlotStepMinutes = 30;
+    private const int MaxDaysAhead = 60;
+    private const int MaxPendingPerClient = 5;
+    private static readonly TimeSpan MinLeadTime = TimeSpan.FromMinutes(30);
+
+    /// <summary>Quem ocupa a agenda (Rejeitado e Cancelado liberam o horário).</summary>
     private static readonly BookingStatusEnu[] StatusesThatBlockTime =
-    [ BookingStatusEnu.Pending, BookingStatusEnu.Accepted, BookingStatusEnu.Paid ];
+    [
+        BookingStatusEnu.Pending, BookingStatusEnu.Accepted, BookingStatusEnu.Paid, BookingStatusEnu.Completed
+    ];
+
+    // ---------------------------------------------------------------- disponibilidade
+
+    public async Task<AvailabilityResponse> GetAvailabilityAsync(Guid carWashId, Guid serviceId, DateOnly date)
+    {
+        var carWash = await context.CarWashes.AsNoTracking()
+            .Include(c => c.Horarios)
+            .FirstOrDefaultAsync(c => c.Id == carWashId)
+            ?? throw new NotFoundException("Lava-jato não encontrado.");
+
+        var service = await context.ServiceTypes.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == serviceId && s.CarWashId == carWashId && s.Status == ServiceStatusEnu.ATIVO)
+            ?? throw new NotFoundException("Serviço não encontrado.");
+
+        var minutes = (int)service.DuracaoMinutos.TotalMinutes;
+        var now = DateTime.UtcNow;
+        EnsureDateInRange(date, now);
+
+        var booked = await LoadBlockingAsync(carWashId, date);
+
+        return new AvailabilityResponse
+        {
+            Data = date,
+            DuracaoMinutos = minutes,
+            Horarios = ComputeSlots(carWash, minutes, date, now, booked)
+        };
+    }
+
+    // ---------------------------------------------------------------- criar
 
     public async Task<BookingResponse> CreateAsync(Guid clientId, CreateBookingRequest request)
     {
         if (request.CarWashId == Guid.Empty || request.ServiceId == Guid.Empty || request.VehicleId <= 0)
             throw new BadRequestException("Informe o lava-jato, o serviço e o veículo.");
 
-        var requestedLocal = request.DataHora;
-        var startsAtUtc = requestedLocal.UtcDateTime;
-        if (startsAtUtc <= DateTime.UtcNow)
-            throw new BadRequestException("O agendamento precisa ser em uma data futura.");
+        // O instante é o que vale; o offset enviado pelo cliente NÃO é usado para regras de horário.
+        var startsAtUtc = request.DataHora.UtcDateTime;
+        var now = DateTime.UtcNow;
 
         var carWash = await context.CarWashes
             .Include(c => c.Horarios)
             .FirstOrDefaultAsync(c => c.Id == request.CarWashId)
-            ?? throw new KeyNotFoundException("Lava-jato não encontrado.");
+            ?? throw new NotFoundException("Lava-jato não encontrado.");
 
         var service = await context.ServiceTypes
             .Include(s => s.Precos)
@@ -45,94 +81,101 @@ public class BookingService(ApplicationDbContext context) : IBookingService
         var price = service.Precos.FirstOrDefault(p => p.VehicleCategory == vehicle.Category)
             ?? throw new BadRequestException("Esse serviço não possui preço para a categoria do veículo.");
 
-        if (service.DuracaoMinutos <= TimeSpan.Zero)
+        var minutes = (int)service.DuracaoMinutos.TotalMinutes;
+        if (minutes <= 0)
             throw new BadRequestException("A duração cadastrada para esse serviço é inválida.");
 
-        // Horários do estabelecimento são horários locais; a requisição deve trazer o offset local.
-        var localStart = requestedLocal.DateTime;
-        var localEnd = localStart.Add(service.DuracaoMinutos);
-        if (localEnd.Date != localStart.Date)
-            throw new BadRequestException("O serviço precisa terminar no mesmo dia do agendamento.");
+        var date = BrazilClock.ToLocalDate(startsAtUtc);
+        EnsureDateInRange(date, now);
 
-        var businessHours = carWash.Horarios.FirstOrDefault(h => h.DiaDaSemana == localStart.DayOfWeek);
-        if (businessHours is null ||
-            TimeOnly.FromDateTime(localStart) < businessHours.HorarioAbertura ||
-            TimeOnly.FromDateTime(localEnd) > businessHours.HorarioFechamento)
+        // Trava por lava-jato: pedidos simultâneos para o mesmo lava-jato são atendidos um de cada vez,
+        // então o segundo enxerga o horário já ocupado.
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var lockKey = $"booking:{carWash.Id}";
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))");
+
+        var pendentes = await context.Bookings
+            .CountAsync(b => b.ClientId == clientId && b.Status == BookingStatusEnu.Pending);
+        if (pendentes >= MaxPendingPerClient)
+            throw new ConflictException($"Você já tem {MaxPendingPerClient} agendamentos aguardando confirmação.");
+
+        // O servidor recalcula os horários: só vale um horário realmente oferecido
+        // (dentro do funcionamento, na grade, no futuro e sem conflito).
+        var booked = await LoadBlockingAsync(carWash.Id, date);
+        var slots = ComputeSlots(carWash, minutes, date, now, booked);
+        if (!slots.Any(s => s.Inicio.UtcDateTime == startsAtUtc))
+            throw new ConflictException("Esse horário não está disponível. Escolha outro.");
+
+        var booking = new Booking
         {
-            throw new BadRequestException("O horário solicitado está fora do funcionamento do lava-jato.");
-        }
+            Id = Guid.NewGuid(),
+            ClientId = clientId,
+            CarWashId = carWash.Id,
+            ServiceId = service.Id,
+            VehicleId = vehicle.Id,
+            DataHora = startsAtUtc,
+            DuracaoMinutos = service.DuracaoMinutos,
+            Valor = price.Price,
+            Status = BookingStatusEnu.Pending
+        };
 
-        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        try
-        {
-            var requestedEndUtc = startsAtUtc.Add(service.DuracaoMinutos);
-            var existing = await context.Bookings
-                .Include(b => b.Service)
-                .Where(b => b.CarWashId == carWash.Id && StatusesThatBlockTime.Contains(b.Status))
-                .Where(b => b.DataHora < requestedEndUtc)
-                .ToListAsync();
+        context.Bookings.Add(booking);
+        await context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
-            var overlaps = existing.Any(b =>
-                b.DataHora < requestedEndUtc &&
-                b.DataHora.Add(b.DuracaoMinutos) > startsAtUtc);
-
-            if (overlaps)
-                throw new ConflictException("Esse horário acabou de ficar indisponível. Escolha outro horário.");
-
-            var booking = new Booking
-            {
-                Id = Guid.NewGuid(),
-                ClientId = clientId,
-                CarWashId = carWash.Id,
-                ServiceId = service.Id,
-                VehicleId = vehicle.Id,
-                DataHora = startsAtUtc,
-                DuracaoMinutos = service.DuracaoMinutos,
-                Valor = price.Price,
-                Status = BookingStatusEnu.Pending
-            };
-
-            context.Bookings.Add(booking);
-            await context.SaveChangesAsync();
-            await transaction.CommitAsync();
-
-            booking.Client = await context.Users.AsNoTracking().FirstAsync(u => u.Id == clientId);
-            booking.CarWash = carWash;
-            booking.Service = service;
-            booking.Vehicle = vehicle;
-            return Map(booking);
-        }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.SerializationFailure)
-        {
-            await transaction.RollbackAsync();
-            throw new ConflictException("Não foi possível reservar esse horário porque ele foi ocupado. Tente outro.");
-        }
+        booking.Client = await context.Users.AsNoTracking().FirstAsync(u => u.Id == clientId);
+        booking.CarWash = carWash;
+        booking.Service = service;
+        booking.Vehicle = vehicle;
+        return Map(booking);
     }
+
+    // ---------------------------------------------------------------- cliente
 
     public async Task<List<BookingResponse>> GetClientBookingsAsync(Guid clientId)
     {
         var bookings = await QueryBookings()
             .Where(b => b.ClientId == clientId)
             .OrderByDescending(b => b.DataHora)
+            .Take(200)
             .ToListAsync();
         return bookings.Select(Map).ToList();
     }
+
+    public async Task<BookingResponse> CancelAsClientAsync(Guid clientId, Guid bookingId)
+    {
+        var booking = await LoadForUpdate(b => b.Id == bookingId && b.ClientId == clientId);
+
+        if (booking.Status == BookingStatusEnu.Paid)
+            throw new ConflictException("Este agendamento já foi pago. Fale com o lava-jato para cancelar e combinar o reembolso.");
+        if (booking.Status is not (BookingStatusEnu.Pending or BookingStatusEnu.Accepted))
+            throw new ConflictException("Este agendamento não pode mais ser cancelado.");
+
+        booking.Status = BookingStatusEnu.Canceled;
+        await context.SaveChangesAsync();
+        return Map(booking);
+    }
+
+    // ---------------------------------------------------------------- dono
 
     public async Task<List<BookingResponse>> GetCarWashBookingsAsync(Guid donoId, DateOnly? data = null)
     {
         var carWash = await context.CarWashes.AsNoTracking()
             .FirstOrDefaultAsync(c => c.DonoId == donoId)
-            ?? throw new KeyNotFoundException("Nenhum lava-jato encontrado para este proprietário.");
+            ?? throw new NotFoundException("Nenhum lava-jato encontrado para este proprietário.");
 
         var query = QueryBookings().Where(b => b.CarWashId == carWash.Id);
+
         if (data.HasValue)
         {
-            var start = data.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            // o "dia" do dono é o dia no horário de Brasília, não em UTC
+            var start = BrazilClock.ToUtc(data.Value, TimeOnly.MinValue);
             var end = start.AddDays(1);
             query = query.Where(b => b.DataHora >= start && b.DataHora < end);
         }
 
-        var bookings = await query.OrderBy(b => b.DataHora).ToListAsync();
+        var bookings = await query.OrderBy(b => b.DataHora).Take(300).ToListAsync();
         return bookings.Select(Map).ToList();
     }
 
@@ -142,38 +185,100 @@ public class BookingService(ApplicationDbContext context) : IBookingService
             throw new BadRequestException("Situação solicitada inválida.");
 
         var carWash = await context.CarWashes.FirstOrDefaultAsync(c => c.DonoId == donoId)
-            ?? throw new KeyNotFoundException("Nenhum lava-jato encontrado para este proprietário.");
+            ?? throw new NotFoundException("Nenhum lava-jato encontrado para este proprietário.");
 
-        var booking = await context.Bookings
-            .Include(b => b.Client)
-            .Include(b => b.CarWash)
-            .Include(b => b.Service)
-            .Include(b => b.Vehicle)
-            .FirstOrDefaultAsync(b => b.Id == bookingId && b.CarWashId == carWash.Id)
-            ?? throw new KeyNotFoundException("Agendamento não encontrado.");
+        var booking = await LoadForUpdate(b => b.Id == bookingId && b.CarWashId == carWash.Id);
 
+        // Accepted -> Completed NÃO é permitido: concluir exige pagamento (Paid) antes.
         var allowed = booking.Status switch
         {
             BookingStatusEnu.Pending => status is BookingStatusEnu.Accepted or BookingStatusEnu.Rejected or BookingStatusEnu.Canceled,
-            BookingStatusEnu.Accepted => status is BookingStatusEnu.Completed or BookingStatusEnu.Canceled,
+            BookingStatusEnu.Accepted => status == BookingStatusEnu.Canceled,
             BookingStatusEnu.Paid => status == BookingStatusEnu.Completed,
             _ => false
         };
 
         if (!allowed)
-            throw new BadRequestException($"Não é possível alterar o agendamento de {booking.Status} para {status}.");
+            throw new ConflictException($"Não é possível alterar o agendamento de {booking.Status} para {status}.");
+
+        if (status == BookingStatusEnu.Accepted && booking.DataHora <= DateTime.UtcNow)
+            throw new ConflictException("O horário deste agendamento já passou. Recuse o pedido.");
 
         booking.Status = status;
         await context.SaveChangesAsync();
         return Map(booking);
     }
 
+    // ---------------------------------------------------------------- helpers
+
+    private async Task<Booking> LoadForUpdate(System.Linq.Expressions.Expression<Func<Booking, bool>> filter)
+        => await context.Bookings
+            .Include(b => b.Client).Include(b => b.CarWash).Include(b => b.Service).Include(b => b.Vehicle)
+            .FirstOrDefaultAsync(filter)
+            ?? throw new NotFoundException("Agendamento não encontrado.");
+
     private IQueryable<Booking> QueryBookings() => context.Bookings
         .AsNoTracking()
-        .Include(b => b.Client)
-        .Include(b => b.CarWash)
-        .Include(b => b.Service)
-        .Include(b => b.Vehicle);
+        .Include(b => b.Client).Include(b => b.CarWash).Include(b => b.Service).Include(b => b.Vehicle);
+
+    private static void EnsureDateInRange(DateOnly date, DateTime nowUtc)
+    {
+        if (date > BrazilClock.ToLocalDate(nowUtc).AddDays(MaxDaysAhead))
+            throw new BadRequestException($"Só é possível agendar com até {MaxDaysAhead} dias de antecedência.");
+    }
+
+    /// <summary>Agendamentos que ocupam a agenda e encostam no dia local informado: (início, fim) em UTC.</summary>
+    private async Task<List<(DateTime Inicio, DateTime Fim)>> LoadBlockingAsync(Guid carWashId, DateOnly date)
+    {
+        var dayStart = BrazilClock.ToUtc(date, TimeOnly.MinValue);
+        var dayEnd = dayStart.AddDays(1);
+
+        // a duração é filtrada em memória (um serviço pode durar até algumas horas)
+        var rows = await context.Bookings.AsNoTracking()
+            .Where(b => b.CarWashId == carWashId
+                        && StatusesThatBlockTime.Contains(b.Status)
+                        && b.DataHora < dayEnd
+                        && b.DataHora > dayStart.AddDays(-1))
+            .Select(b => new { b.DataHora, b.DuracaoMinutos })
+            .ToListAsync();
+
+        return rows
+            .Select(r => (r.DataHora, r.DataHora.Add(r.DuracaoMinutos)))
+            .Where(r => r.Item2 > dayStart)
+            .ToList();
+    }
+
+    /// <summary>Grade de 30 min a partir da abertura; o serviço precisa terminar até o fechamento.</summary>
+    private static List<SlotDto> ComputeSlots(
+        CarWash carWash, int duracaoMinutos, DateOnly date, DateTime nowUtc,
+        List<(DateTime Inicio, DateTime Fim)> booked)
+    {
+        var horario = carWash.Horarios.FirstOrDefault(h => h.DiaDaSemana == date.DayOfWeek);
+        if (horario is null || duracaoMinutos <= 0)
+            return [];
+
+        var abertura = horario.HorarioAbertura.Hour * 60 + horario.HorarioAbertura.Minute;
+        var fechamento = horario.HorarioFechamento.Hour * 60 + horario.HorarioFechamento.Minute;
+        var earliest = nowUtc + MinLeadTime;
+
+        var result = new List<SlotDto>();
+        for (var min = abertura; min + duracaoMinutos <= fechamento; min += SlotStepMinutes)
+        {
+            var local = new TimeOnly(min / 60, min % 60);
+            var inicio = BrazilClock.ToUtc(date, local);
+            var fim = inicio.AddMinutes(duracaoMinutos);
+
+            if (inicio < earliest) continue;
+            if (booked.Any(b => b.Inicio < fim && b.Fim > inicio)) continue; // 1 vaga por lava-jato
+
+            result.Add(new SlotDto
+            {
+                Inicio = BrazilClock.ToOffset(inicio),
+                Hora = local.ToString("HH:mm", CultureInfo.InvariantCulture)
+            });
+        }
+        return result;
+    }
 
     private static BookingResponse Map(Booking b) => new()
     {
@@ -185,7 +290,7 @@ public class BookingService(ApplicationDbContext context) : IBookingService
         VehicleId = b.VehicleId,
         Veiculo = $"{b.Vehicle.Brand} {b.Vehicle.Model} ({b.Vehicle.Year})",
         CategoriaVeiculo = b.Vehicle.Category,
-        DataHora = new DateTimeOffset(DateTime.SpecifyKind(b.DataHora, DateTimeKind.Utc)),
+        DataHora = BrazilClock.ToOffset(b.DataHora),
         DuracaoMinutos = b.DuracaoMinutos,
         Valor = b.Valor,
         Status = b.Status,

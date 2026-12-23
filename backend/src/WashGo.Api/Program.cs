@@ -18,7 +18,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services
     .AddControllers()
     // Enums viajam como texto ("CLIENTE"/"DONO") em vez de número. Mais legível no front.
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o =>
+            o.JsonSerializerOptions.Converters
+            .Add(new JsonStringEnumConverter())
+        );
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -42,6 +45,23 @@ builder.Services.AddScoped<ICarWashService, CarWashService>();
 // Serviços do lava-jato
 builder.Services.AddScoped<IServiceService, ServiceService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
+
+// Serviços de busca de carros e lava-jatos
+builder.Services.AddScoped<IVehicleService, VehicleService>();
+builder.Services.AddScoped<IServiceCatalogService, ServiceCatalogService>();
+
+// Serviços da api da tabela FIPE
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<IFipeService, FipeService>(client =>
+{
+    client.BaseAddress = new Uri("https://fipe.parallelum.com.br/api/v2/");  // a barra final é importante
+    client.Timeout = TimeSpan.FromSeconds(10);
+
+    // Opcional: token grátis em https://fipe.api.br (sobe o limite diário de 500 para 1.000)
+    var token = builder.Configuration["Fipe:Token"];   // dotnet user-secrets set "Fipe:Token" "..."
+    if (!string.IsNullOrWhiteSpace(token))
+        client.DefaultRequestHeaders.Add("X-Subscription-Token", token);
+});
 
 // JWT
 var jwt = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()

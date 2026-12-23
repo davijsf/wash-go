@@ -12,3 +12,4 @@ export function ProtectedRoute({ role }: { role?: TipoUsuario }) {
 
   return <Outlet />
 }
+

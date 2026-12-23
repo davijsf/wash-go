@@ -227,3 +227,11 @@ button { cursor: pointer; }
   .login-actions { margin-top: 22px; }
   .login-footer { padding-top: 24px; }
 }
+
+/* Balanço suave do carro 3D na home do cliente */
+@keyframes wg-car-sway {
+  0%, 100% { transform: rotateX(4deg) rotateY(-28deg); }
+  50% { transform: rotateX(4deg) rotateY(28deg); }
+}
+.wg-car-sway { animation: wg-car-sway 8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .wg-car-sway { animation: none; transform: rotateY(-20deg); } }
