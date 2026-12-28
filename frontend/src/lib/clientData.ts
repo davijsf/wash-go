@@ -7,6 +7,7 @@
  */
 import { api } from './api'
 
+/** Só os "mais bem avaliados" ainda são exemplo (o backend não tem avaliações). */
 export const USE_MOCK = true
 
 export type CarCategory = 'Hatch' | 'Sedan' | 'Suv' | 'Pickup' | 'Motorcycle' | 'Van'
@@ -48,36 +49,34 @@ export interface MyCity {
 }
 
 const wait = <T,>(v: T, ms = 350) => new Promise<T>((r) => setTimeout(() => r(v), ms))
-const inDays = (d: number, h: number) => {
-  const x = new Date()
-  x.setDate(x.getDate() + d)
-  x.setHours(h, 0, 0, 0)
-  return x.toISOString()
-}
+const CATEGORIES: CarCategory[] = ['Hatch', 'Sedan', 'Suv', 'Pickup', 'Motorcycle', 'Van']
+
+interface ApiVehicle { id: string | number; brand: string; model: string; year: number; category: string; color?: string | null }
 
 /** GET /api/vehicles */
 export async function getMyCars(): Promise<MyCar[]> {
-  if (USE_MOCK) {
-    return wait([
-      { id: 'c1', marca: 'Volkswagen', modelo: 'Gol', ano: 2020, categoria: 'Hatch', cor: 'Vermelho' },
-      { id: 'c2', marca: 'Toyota', modelo: 'Corolla', ano: 2022, categoria: 'Sedan', cor: 'Prata' },
-      { id: 'c3', marca: 'Jeep', modelo: 'Compass', ano: 2023, categoria: 'Suv', cor: 'Preto' },
-    ])
-  }
-  const { data } = await api.get<MyCar[]>('/api/vehicles')
-  return data
+  const { data } = await api.get<ApiVehicle[]>('/api/vehicles/me')
+  return data.map((v) => ({
+    id: String(v.id),
+    marca: v.brand,
+    modelo: v.model,
+    ano: v.year,
+    categoria: (CATEGORIES.includes(v.category as CarCategory) ? v.category : 'Hatch') as CarCategory,
+    cor: v.color ?? null,
+  }))
 }
 
-/** GET /api/bookings/mine (filtrar futuros e não cancelados) */
+interface ApiBooking { id: string; dataHora: string; servicoNome: string; carWashNome: string; veiculo: string; status: string }
+
+/** GET /api/bookings/me (só futuros e não cancelados/recusados) */
 export async function getUpcomingBookings(): Promise<UpcomingBooking[]> {
-  if (USE_MOCK) {
-    return wait([
-      { id: 'b1', inicio: inDays(1, 9), servico: 'Lavagem completa', lavaJato: 'Lava Rápido Sol', veiculo: 'Toyota Corolla', status: 'Accepted' },
-      { id: 'b2', inicio: inDays(4, 14), servico: 'Higienização interna', lavaJato: 'Brilho Car', veiculo: 'Volkswagen Gol', status: 'Pending' },
-    ])
-  }
-  const { data } = await api.get<UpcomingBooking[]>('/api/bookings/mine')
+  const { data } = await api.get<ApiBooking[]>('/api/bookings/me')
+  const ok: string[] = ['Pending', 'Accepted', 'Paid']
   return data
+    .filter((b) => ok.includes(b.status) && new Date(b.dataHora).getTime() > Date.now())
+    .sort((x, y) => new Date(x.dataHora).getTime() - new Date(y.dataHora).getTime())
+    .slice(0, 3)
+    .map((b) => ({ id: b.id, inicio: b.dataHora, servico: b.servicoNome, lavaJato: b.carWashNome, veiculo: b.veiculo, status: b.status as BookingState }))
 }
 
 /** GET /api/me (cidade do perfil). Enquanto não existir, o usuário escolhe na própria tela. */

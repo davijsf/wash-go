@@ -57,6 +57,17 @@ public class VehicleService(ApplicationDbContext context) : IVehicleService
         return Map(vehicle);
     }
 
+    public async Task DeleteAsync(Guid userId, int vehicleId)
+    {
+        var vehicle = await context.Vehicles.FirstOrDefaultAsync(v => v.Id == vehicleId && v.UserId == userId)
+            ?? throw new NotFoundException("Veículo não encontrado.");
+        if (await context.Bookings.AnyAsync(b => b.VehicleId == vehicleId))
+            throw new ConflictException("Este veículo tem agendamentos e não pode ser removido.");
+        context.Vehicles.Remove(vehicle);
+        await context.SaveChangesAsync();
+    }
+
+
     private static VehicleResponse Map(Vehicle v) => new()
     {
         Id = v.Id,

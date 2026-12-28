@@ -25,6 +25,14 @@ public class VehiclesController(IVehicleService vehicleService) : ControllerBase
         return CreatedAtAction(nameof(GetMine), vehicle);
     }
 
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await vehicleService.DeleteAsync(GetUserId(), id);
+        return NoContent();
+    }
+
+
     private Guid GetUserId()
     {
         var sub = User.FindFirstValue("sub");

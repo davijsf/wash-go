@@ -88,7 +88,7 @@ function UpcomingCard({ items, loading }: { items: UpcomingBooking[]; loading: b
 function TopCarWashesCard({ city, items, loading }: { city: MyCity | null; items: TopCarWash[]; loading: boolean }) {
   return (
     <article className={`${panel} overflow-hidden`}>
-      <CardHeader title={city ? `Mais bem avaliados em ${city.cidade}` : 'Mais bem avaliados'} subtitle="Lava-jatos da sua cidade" to="/agendar" action="Ver mais" />
+      <CardHeader title={city ? `Mais bem avaliados em ${city.cidade}` : 'Mais bem avaliados'} subtitle="Lava-jatos da sua cidade · dados de exemplo" to="/agendar" action="Ver mais" />
       {loading ? <div className="space-y-3 p-5"><Skeleton h="h-14" /><Skeleton h="h-14" /><Skeleton h="h-14" /></div> : items.length === 0 ? (
         <p className="px-6 py-10 text-center text-sm text-slate-500">Ainda não há lava-jatos avaliados na sua cidade.</p>
       ) : (

@@ -99,3 +99,10 @@ export async function getMyBookings() {
   const { data } = await api.get('/api/bookings/me')
   return data
 }
+
+export interface Slot { inicio: string; hora: string } // inicio ex.: "2026-12-28T07:30:00-03:00"
+export interface Availability { data: string; duracaoMinutos: number; horarios: Slot[] }
+
+export async function deleteVehicle(id: string | number) {
+  await api.delete(`/api/vehicles/${id}`)
+}

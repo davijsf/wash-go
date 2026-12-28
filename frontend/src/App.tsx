@@ -9,6 +9,7 @@ import Services from './pages/Services'
 import Bookings from './pages/Bookings'
 import Book from './pages/Book'
 import MyBookings from './pages/MyBookings'
+import MyCars from './pages/MyCars'
 
 import OwnerLayout from './components/OwnerLayout'
 
@@ -25,6 +26,7 @@ export default function App() {
       <Route element={<ProtectedRoute role="CLIENTE" />}>
         <Route path='/agendar' element={<Book />}/>
         <Route path='/meus-agendamentos' element={<MyBookings />}/>
+        <Route path='/meus-carros' element={<MyCars />} />
       </Route>
 
       <Route element={<ProtectedRoute role="DONO" />}>
