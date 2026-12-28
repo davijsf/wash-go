@@ -54,6 +54,8 @@ public class ApplicationDbContext : DbContext
                 .IsRequired();
         });
 
+        modelBuilder.Entity<Vehicle>()
+        .HasQueryFilter(v => !v.IsDeleted);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 }

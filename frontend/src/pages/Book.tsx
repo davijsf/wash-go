@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import ClientLayout from '../components/ClientLayout'
 import VehicleForm, { type VehiclePayload } from '../components/VehicleForm'
 import { getErrorMessage } from '../lib/api'
@@ -24,6 +24,9 @@ function minutesOf(d: string | number) {
 }
 
 export default function Book() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [preferredVehicleId] = useState<string | null>(() => searchParams.get('vehicleId'))
+
   const [carWashes, setCarWashes] = useState<CarWash[]>([])
   const [services, setServices] = useState<CarWashService[]>([])
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
@@ -81,8 +84,29 @@ export default function Book() {
       const list = await getMyVehicles()
       setVehicles(list)
       setAddingVehicle(list.length === 0)
+
+      if (list.length > 0) {
+        const matchedFromUrl = preferredVehicleId
+          ? list.find((v) => String(v.id) === preferredVehicleId)
+          : undefined
+        const currentStillExists = vehicle
+          ? list.find((v) => String(v.id) === String(vehicle.id))
+          : undefined
+
+        setVehicle(currentStillExists ?? matchedFromUrl ?? list[0])
+      }
+
       setStep(3)
     } catch (e) { setError(getErrorMessage(e)) } finally { setBusy(false) }
+  }
+
+  function selectVehicle(v: Vehicle) {
+    setVehicle(v)
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.set('vehicleId', String(v.id))
+      return next
+    }, { replace: true })
   }
 
   async function onCreateVehicle(payload: VehiclePayload) {
@@ -90,7 +114,7 @@ export default function Book() {
     try {
       const v = await createVehicle(payload)
       setVehicles((cur) => [...cur, v])
-      setVehicle(v)
+      selectVehicle(v)
       setAddingVehicle(false)
     } catch (e) { setError(getErrorMessage(e)) } finally { setBusy(false) }
   }
@@ -170,7 +194,7 @@ export default function Book() {
           <h2 className="text-lg font-bold">Escolha seu veículo</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {vehicles.map((v) => (
-              <button key={v.id} onClick={() => setVehicle(v)} className={`${panel} text-left transition ${vehicle?.id === v.id ? 'border-cyan-500 ring-2 ring-cyan-500/20' : 'hover:border-cyan-300'}`}>
+              <button key={v.id} onClick={() => selectVehicle(v)} className={`${panel} text-left transition ${vehicle?.id === v.id ? 'border-cyan-500 ring-2 ring-cyan-500/20' : 'hover:border-cyan-300'}`}>
                 <span className="block font-bold text-slate-900">{v.brand} {v.model}</span>
                 <span className="block text-sm text-slate-500">{v.year} · {v.category}{v.color ? ` · ${v.color}` : ''}</span>
               </button>

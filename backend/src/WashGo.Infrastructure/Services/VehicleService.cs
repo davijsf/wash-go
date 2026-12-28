@@ -59,11 +59,37 @@ public class VehicleService(ApplicationDbContext context) : IVehicleService
 
     public async Task DeleteAsync(Guid userId, int vehicleId)
     {
-        var vehicle = await context.Vehicles.FirstOrDefaultAsync(v => v.Id == vehicleId && v.UserId == userId)
+        var vehicle = await context.Vehicles
+            .FirstOrDefaultAsync(v => v.Id == vehicleId && v.UserId == userId)
             ?? throw new NotFoundException("Veículo não encontrado.");
-        if (await context.Bookings.AnyAsync(b => b.VehicleId == vehicleId))
-            throw new ConflictException("Este veículo tem agendamentos e não pode ser removido.");
-        context.Vehicles.Remove(vehicle);
+
+        var activeStatuses = new[]
+        {
+            BookingStatusEnu.Pending,
+            BookingStatusEnu.Accepted,
+            BookingStatusEnu.Paid,
+        };
+
+        var hasActiveBookings = await context.Bookings
+            .AnyAsync(b => b.VehicleId == vehicleId && activeStatuses.Contains(b.Status));
+
+        if (hasActiveBookings)
+            throw new ConflictException("Este veículo tem agendamentos ativos e não pode ser removido.");
+
+        var hasHistory = await context.Bookings
+            .AnyAsync(b => b.VehicleId == vehicleId);
+
+        if (hasHistory)
+        {
+            // Requer propriedade/coluna (ex.: IsDeleted / DeletedAt) e filtro global no DbContext
+            vehicle.IsDeleted = true;
+            vehicle.DeletedAt = DateTimeOffset.UtcNow;
+        }
+        else
+        {
+            context.Vehicles.Remove(vehicle);
+        }
+
         await context.SaveChangesAsync();
     }
 

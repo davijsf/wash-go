@@ -24,5 +24,7 @@ public class Vehicle
 
     [MaxLength(30)]
     public string? Color { get; set; }
-    
+
+    public bool IsDeleted { get; set; }
+    public DateTimeOffset? DeletedAt { get; set; }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowRight, Bike, CalendarDays, Car, Search, Truck } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
-import CarViewer3D from '../components/CarViewer3D'
 import ClientLayout from '../components/ClientLayout'
 import {
   getMyCars, getMyCity, getTopCarWashes, getUpcomingBookings,
@@ -11,6 +11,57 @@ import {
 const panel = 'rounded-2xl border border-slate-200 bg-white shadow-sm'
 const money = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
+const LABEL: Record<string, string> = {
+  Hatch: 'Hatch',
+  Sedan: 'Sedan',
+  Suv: 'SUV',
+  Pickup: 'Picape',
+  Motorcycle: 'Moto',
+  Van: 'Van',
+}
+
+const COLOR_BORDER: Record<string, string> = {
+  vermelho: 'border-l-red-500',
+  azul: 'border-l-blue-600',
+  preta: 'border-l-slate-800',
+  branco: 'border-l-slate-300',
+  prata: 'border-l-slate-300',
+  cinza: 'border-l-slate-400',
+  verde: 'border-l-emerald-600',
+  amarelo: 'border-l-amber-400',
+  laranja: 'border-l-orange-500',
+  marrom: 'border-l-amber-800',
+  rosa: 'border-l-pink-500'
+}
+
+const COLOR_DOT: Record<string, string> = {
+  vermelho: 'bg-red-500',
+  azul: 'bg-blue-600',
+  preta: 'bg-slate-800',
+  branco: 'bg-slate-200 ring-1 ring-slate-300',
+  prata: 'bg-slate-300',
+  cinza: 'bg-slate-400',
+  verde: 'bg-emerald-600',
+  amarelo: 'bg-amber-400',
+  laranja: 'bg-orange-500',
+  marrom: 'bg-amber-800',
+  rosa: 'bg-pink-500',
+}
+
+function colorBorderClass(cor: string | null) {
+  return COLOR_BORDER[(cor ?? '').toLowerCase().trim()] ?? 'border-l-cyan-600'
+}
+
+function colorDotClass(cor: string | null) {
+  return COLOR_DOT[(cor ?? '').toLowerCase().trim()] ?? 'bg-cyan-600'
+}
+
+function getCategoryIcon(categoria: string) {
+  if (categoria === 'Motorcycle') return Bike
+  if (categoria === 'Pickup' || categoria === 'Van') return Truck
+  return Car
+}
 
 const STATUS: Record<BookingState, { label: string; cls: string }> = {
   Pending: { label: 'Aguardando confirmação', cls: 'bg-amber-50 text-amber-700' },
@@ -38,23 +89,70 @@ function Stars({ value }: { value: number }) {
 function MyCarsCard({ cars, loading }: { cars: MyCar[]; loading: boolean }) {
   const [index, setIndex] = useState(0)
   const car = cars[Math.min(index, Math.max(cars.length - 1, 0))]
+  const CategoryIcon = car ? getCategoryIcon(car.categoria) : Car
+
   return (
     <article className={`${panel} overflow-hidden`}>
-      <CardHeader title="Meus carros" subtitle="Veja seus veículos em 3D" />
+      <CardHeader title="Meus carros" subtitle="A categoria define o preço dos serviços" to="/meus-carros" action="Ver garagem" />
       <div className="p-4 sm:p-5">
-        {loading ? <Skeleton h="h-64" /> : !car ? (
-          <div className="flex h-64 flex-col items-center justify-center text-center"><span className="text-4xl">🚗</span><p className="mt-3 font-semibold text-slate-800">Nenhum carro cadastrado</p><p className="mt-1 text-sm text-slate-500">Cadastre seu veículo para ver o preço de cada serviço.</p></div>
+        {loading ? <Skeleton h="h-44" /> : !car ? (
+          <div className="flex h-44 flex-col items-center justify-center text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700">
+              <Car size={24} />
+            </div>
+            <p className="mt-3 font-semibold text-slate-800">Nenhum carro cadastrado</p>
+            <p className="mt-1 text-sm text-slate-500">Cadastre seu veículo para ver o preço de cada serviço.</p>
+          </div>
         ) : (
           <>
-            <CarViewer3D car={car} />
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <div><p className="text-lg font-bold text-slate-900">{car.marca} {car.modelo}</p><p className="text-sm text-slate-500">{car.ano} · {car.categoria}{car.cor ? ` · ${car.cor}` : ''}</p></div>
-              <Link to="/agendar" className="rounded-xl bg-cyan-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-cyan-700">Agendar lavagem</Link>
+            <div className={`rounded-2xl border border-l-4 border-slate-200 ${colorBorderClass(car.cor)} bg-slate-50/60 p-4 sm:p-5`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200">
+                  <CategoryIcon size={22} strokeWidth={1.8} />
+                </div>
+                <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700">
+                  {LABEL[car.categoria] ?? car.categoria}
+                </span>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-lg font-bold text-slate-900">{car.marca} {car.modelo}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                    <span>Ano {car.ano}</span>
+                    {car.cor && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>·</span>
+                        <span className={`h-2.5 w-2.5 rounded-full ${colorDotClass(car.cor)}`} />
+                        <span className="capitalize">{car.cor}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <Link
+                  to={`/agendar?vehicleId=${car.id}`}
+                  className="rounded-xl bg-cyan-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-cyan-700"
+                >
+                  Agendar lavagem
+                </Link>
+              </div>
             </div>
+
             {cars.length > 1 && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {cars.map((c, i) => (
-                  <button key={c.id} onClick={() => setIndex(i)} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${i === index ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-slate-200 text-slate-600 hover:border-cyan-300'}`}>{c.modelo}</button>
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setIndex(i)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                      i === index
+                        ? 'border-cyan-500 bg-cyan-50 text-cyan-700'
+                        : 'border-slate-200 text-slate-600 hover:border-cyan-300'
+                    }`}
+                  >
+                    {c.modelo}
+                  </button>
                 ))}
               </div>
             )}
@@ -70,7 +168,13 @@ function UpcomingCard({ items, loading }: { items: UpcomingBooking[]; loading: b
     <article className={`${panel} overflow-hidden`}>
       <CardHeader title="Próximos agendamentos" subtitle="Seus horários marcados" to="/meus-agendamentos" action="Ver todos" />
       {loading ? <div className="space-y-3 p-5"><Skeleton h="h-16" /><Skeleton h="h-16" /></div> : items.length === 0 ? (
-        <div className="flex min-h-40 flex-col items-center justify-center px-6 py-8 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-xl text-slate-500">▦</span><p className="mt-3 font-semibold text-slate-800">Nenhum agendamento futuro</p><Link to="/agendar" className="mt-2 text-sm font-semibold text-cyan-700 hover:underline">Agendar agora</Link></div>
+        <div className="flex min-h-40 flex-col items-center justify-center px-6 py-8 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+            <CalendarDays size={22} />
+          </span>
+          <p className="mt-3 font-semibold text-slate-800">Nenhum agendamento futuro</p>
+          <Link to="/agendar" className="mt-2 text-sm font-semibold text-cyan-700 hover:underline">Agendar agora</Link>
+        </div>
       ) : (
         <ul className="divide-y divide-slate-100">
           {items.map((b) => (
@@ -142,9 +246,11 @@ export default function ClientHome() {
       </div>
 
       <Link to="/agendar" className="group mb-8 flex items-center gap-4 rounded-2xl bg-gradient-to-r from-cyan-600 to-cyan-500 p-5 text-white shadow-sm transition hover:from-cyan-700 hover:to-cyan-600 sm:p-6">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 text-2xl">⌕</span>
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
+          <Search size={24} />
+        </span>
         <span className="min-w-0 flex-1"><span className="block text-lg font-bold">Busca rápida</span><span className="block text-sm text-cyan-50">Encontre um lava-jato e agende em poucos passos</span></span>
-        <span className="text-2xl transition group-hover:translate-x-1">→</span>
+        <ArrowRight size={24} className="transition group-hover:translate-x-1" />
       </Link>
 
       {error && <p role="alert" className="mb-5 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{error}</p>}

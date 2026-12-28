@@ -46,20 +46,21 @@ namespace WashGo.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<decimal>("Valor")
-                        .HasColumnType("numeric");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
 
                     b.Property<int>("VehicleId")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CarWashId");
-
-                    b.HasIndex("ClientId");
-
                     b.HasIndex("ServiceId");
 
                     b.HasIndex("VehicleId");
+
+                    b.HasIndex("CarWashId", "DataHora");
+
+                    b.HasIndex("ClientId", "DataHora");
 
                     b.ToTable("Bookings", (string)null);
                 });
@@ -281,6 +282,12 @@ namespace WashGo.Infrastructure.Migrations
                     b.Property<string>("Color")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Model")
                         .IsRequired()
