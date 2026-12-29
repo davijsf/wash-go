@@ -10,6 +10,7 @@ import Bookings from './pages/Bookings'
 import Book from './pages/Book'
 import MyBookings from './pages/MyBookings'
 import MyCars from './pages/MyCars'
+import Payments from './pages/Payments'
 
 import OwnerLayout from './components/OwnerLayout'
 
@@ -38,7 +39,6 @@ export default function App() {
             </OwnerLayout>
           }
         />
-
         <Route
           path="/meu-lava-jato"
           element={
@@ -47,7 +47,6 @@ export default function App() {
             </OwnerLayout>
           }
         />
-
         <Route
           path="/servicos"
           element={
@@ -55,6 +54,10 @@ export default function App() {
               <Services />
             </OwnerLayout>
           }
+        />
+        <Route 
+          path="/pagamentos" 
+          element={<OwnerLayout><Payments /></OwnerLayout>}
         />
       </Route>
     </Routes>

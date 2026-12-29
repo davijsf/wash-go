@@ -1,5 +1,7 @@
 namespace WashGo.Domain.Entities;
 
+using WashGo.Domain.Enums;
+
 public class CarWash
 {
     public Guid Id { get; set; }
@@ -24,5 +26,6 @@ public class CarWash
     public List<BusinessHours> Horarios { get; set; } = [];
     public List<ServiceType> Servicos { get; set; } = [];
 
-   
+    public PixKeyTypeEnu? PixTipoChave { get; set; }
+    public string? PixChave { get; set; }
 }

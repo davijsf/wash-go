@@ -33,6 +33,16 @@ public class BookingsController(IBookingService bookingService) : ControllerBase
     public async Task<ActionResult<BookingResponse>> Cancel(Guid id)
         => Ok(await bookingService.CancelAsClientAsync(GetUserId(), id));
 
+    /// <summary>Pix copia e cola para pagar o agendamento aceito (direto na chave do lava-jato).</summary>
+    [HttpGet("{id:guid}/pix")]
+    public async Task<ActionResult<WashGo.Application.DTOs.Pix.PixTransferResponse>> Pix(Guid id)
+        => Ok(await bookingService.GetPixTransferAsync(GetUserId(), id));
+
+    /// <summary>"Já paguei": avisa o lava-jato, que confirma o recebimento.</summary>
+    [HttpPost("{id:guid}/payment-informed")]
+    public async Task<ActionResult<BookingResponse>> PaymentInformed(Guid id)
+        => Ok(await bookingService.InformPaymentAsync(GetUserId(), id));
+
     private Guid GetUserId()
     {
         var sub = User.FindFirstValue("sub");

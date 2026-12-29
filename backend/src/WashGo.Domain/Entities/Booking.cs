@@ -25,4 +25,7 @@ public class Booking
     public ServiceType Service { get; set; } = null!;
     public CarWash CarWash { get; set; } = null!;
     public Vehicle Vehicle { get; set; } = null!;
+
+    public DateTime? PagamentoInformadoEm { get; set; }
+    public DateTime? PagoEm { get; set; }
 }

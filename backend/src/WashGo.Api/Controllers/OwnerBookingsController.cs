@@ -22,6 +22,16 @@ public class OwnerBookingsController(IBookingService bookingService) : Controlle
     public async Task<ActionResult<BookingResponse>> UpdateStatus(Guid id, UpdateBookingStatusRequest request)
         => Ok(await bookingService.UpdateStatusAsync(GetUserId(), id, request.Status));
 
+    /// <summary>Dono confirma que o Pix caiu na conta dele: o agendamento vira Pago.</summary>
+    [HttpPost("{id:guid}/confirm-payment")]
+    public async Task<ActionResult<BookingResponse>> ConfirmPayment(Guid id)
+        => Ok(await bookingService.ConfirmPaymentAsync(GetUserId(), id));
+
+    /// <summary>Dono não encontrou o pagamento: limpa o aviso do cliente.</summary>
+    [HttpPost("{id:guid}/deny-payment")]
+    public async Task<ActionResult<BookingResponse>> DenyPayment(Guid id)
+        => Ok(await bookingService.DenyPaymentAsync(GetUserId(), id));
+
     private Guid GetUserId()
     {
         var sub = User.FindFirstValue("sub");

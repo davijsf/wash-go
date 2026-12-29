@@ -6,10 +6,10 @@ type Props = { children: ReactNode }
 
 const navItems = [
   { label: 'Visão geral', to: '/', icon: '⌂', active: true },
-  { label: 'Agendamentos', to: '/agendamentos', icon: '▦', active: false },
+  { label: 'Agendamentos', to: '/agendamentos', icon: '▦', active: true },
   { label: 'Serviços e preços', to: '/servicos', icon: '✦', active: true },
   { label: 'Meu lava-jato', to: '/meu-lava-jato', icon: '⌖', active: true },
-  { label: 'Pagamentos', icon: '＄', active: false },
+  { label: 'Pagamentos', to: '/pagamentos', icon: '＄', active: true },
   { label: 'Clientes', icon: '♙', active: false },
   { label: 'Relatórios', icon: '▤', active: false },
 ]

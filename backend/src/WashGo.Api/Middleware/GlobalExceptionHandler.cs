@@ -16,10 +16,11 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
         var (status, title, detail) = exception switch
         {
             BadRequestException e => (StatusCodes.Status400BadRequest, "Requisição inválida", e.Message),
+            NotFoundException e => (404, "Não encontrado", e.Message),
             ConflictException e => (StatusCodes.Status409Conflict, "Conflito", e.Message),
             UnauthorizedAccessException e => (StatusCodes.Status401Unauthorized, "Não autorizado", e.Message),
             _ => (StatusCodes.Status500InternalServerError, "Erro interno",
-                  "Ocorreu um erro inesperado. Tente novamente.")
+            "Ocorreu um erro inesperado. Tente novamente.")
         };
 
         if (status == StatusCodes.Status500InternalServerError)

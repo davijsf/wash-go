@@ -18,4 +18,5 @@ public class BookingResponse
     public BookingStatusEnu Status { get; set; }
     public Guid ClientId { get; set; }
     public string ClienteNome { get; set; } = string.Empty;
+    public bool PagamentoInformado { get; set; }
 }

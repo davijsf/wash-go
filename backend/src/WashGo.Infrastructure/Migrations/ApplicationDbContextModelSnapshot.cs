@@ -39,6 +39,12 @@ namespace WashGo.Infrastructure.Migrations
                     b.Property<TimeSpan>("DuracaoMinutos")
                         .HasColumnType("interval");
 
+                    b.Property<DateTime?>("PagamentoInformadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("PagoEm")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("ServiceId")
                         .HasColumnType("uuid");
 
@@ -141,6 +147,12 @@ namespace WashGo.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("PixChave")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("PixTipoChave")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Rua")
                         .IsRequired()

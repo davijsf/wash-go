@@ -50,7 +50,6 @@ export default function ClientLayout({ children }: Props) {
         <div className="flex items-center justify-between px-5 py-5 lg:px-6">
           <NavLink to="/" className="text-2xl font-extrabold tracking-tight">
             Wash<span className="text-cyan-400">Go</span>
-            <span className="ml-2 text-lg">🚘</span>
           </NavLink>
           <button
             onClick={sair}

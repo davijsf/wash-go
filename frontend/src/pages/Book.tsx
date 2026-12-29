@@ -171,12 +171,12 @@ export default function Book() {
         </>)}
 
         {step === 2 && carWash && <>
-          <button onClick={() => setStep(1)} className="mb-4 text-sm font-medium text-slate-500 hover:text-cyan-700">← Voltar aos lava-jatos</button>
+          <button onClick={() => setStep(1)} className="mb-4 text-sm font-medium text-slate-500 hover:text-emerald-500">← Voltar aos lava-jatos</button>
           <h2 className="text-lg font-bold">{carWash.nome} · escolha o serviço</h2>
           {services.length === 0 ? <div className={`${panel} mt-4 py-10 text-center text-sm text-slate-500`}>Este lava-jato ainda não tem serviços disponíveis.</div> : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {services.map((s) => (
-                <button key={s.id} onClick={() => setService(s)} className={`${panel} text-left transition ${service?.id === s.id ? 'border-cyan-500 ring-2 ring-cyan-500/20' : 'hover:border-cyan-300'}`}>
+                <button key={s.id} onClick={() => setService(s)} className={`${panel} text-left transition ${service?.id === s.id ? 'border-cyan-500 ring-2 ring-cyan-300' : 'hover:border-cyan-1000'}`}>
                   <span className="flex items-start justify-between gap-2"><span className="font-bold text-slate-900">{s.nome}</span><span className="shrink-0 text-xs text-slate-500">◷ {minutesOf(s.duracaoMinutos)} min</span></span>
                   <span className="mt-1 block text-sm text-slate-500">{s.descricao || 'Serviço de lavagem automotiva.'}</span>
                   <span className="mt-3 block space-y-1 border-t border-slate-100 pt-3 text-sm">

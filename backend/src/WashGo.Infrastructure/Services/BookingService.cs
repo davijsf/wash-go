@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using WashGo.Application.Common;
 using WashGo.Application.DTOs.Bookings;
+using WashGo.Application.DTOs.Pix;
 using WashGo.Application.Exceptions;
 using WashGo.Application.Interfaces;
 using WashGo.Domain.Entities;
@@ -194,7 +195,7 @@ public class BookingService(ApplicationDbContext context) : IBookingService
         {
             BookingStatusEnu.Pending => status is BookingStatusEnu.Accepted or BookingStatusEnu.Rejected or BookingStatusEnu.Canceled,
             BookingStatusEnu.Accepted => status == BookingStatusEnu.Canceled,
-            BookingStatusEnu.Paid => status == BookingStatusEnu.Completed,
+            BookingStatusEnu.Paid => status is BookingStatusEnu.Completed or BookingStatusEnu.Canceled,
             _ => false
         };
 
@@ -207,6 +208,83 @@ public class BookingService(ApplicationDbContext context) : IBookingService
         booking.Status = status;
         await context.SaveChangesAsync();
         return Map(booking);
+    }
+
+    // ---------------------------------------------------------------- pagamento por Pix direto ao lava-jato
+
+    /// <summary>Dados para o cliente pagar: Pix copia e cola com a chave do lava-jato e o valor do agendamento.</summary>
+    public async Task<PixTransferResponse> GetPixTransferAsync(Guid clientId, Guid bookingId)
+    {
+        var booking = await LoadForUpdate(b => b.Id == bookingId && b.ClientId == clientId);
+
+        if (booking.Status == BookingStatusEnu.Paid)
+            throw new ConflictException("Este agendamento já está pago.");
+        if (booking.Status != BookingStatusEnu.Accepted)
+            throw new ConflictException("O pagamento só fica disponível depois que o lava-jato aceitar o pedido.");
+
+        var carWash = booking.CarWash;
+        if (carWash.PixTipoChave is null || string.IsNullOrEmpty(carWash.PixChave))
+            throw new ConflictException("Este lava-jato ainda não cadastrou uma chave Pix. Combine o pagamento diretamente com ele.");
+
+        // o valor vem SEMPRE do agendamento (servidor), nunca do cliente
+        var txid = "WASHGO" + booking.Id.ToString("N")[..12].ToUpperInvariant();
+
+        return new PixTransferResponse
+        {
+            BookingId = booking.Id,
+            Valor = booking.Valor,
+            Beneficiario = carWash.Nome,
+            ChaveMascarada = PixKeys.Mask(carWash.PixTipoChave.Value, carWash.PixChave),
+            CopiaECola = PixBrCode.Build(carWash.PixChave, carWash.Nome, carWash.Cidade, booking.Valor, txid),
+            PagamentoInformado = booking.PagamentoInformadoEm is not null
+        };
+    }
+
+    /// <summary>Cliente avisa "já paguei". Não muda o status: quem confirma é o dono.</summary>
+    public async Task<BookingResponse> InformPaymentAsync(Guid clientId, Guid bookingId)
+    {
+        var booking = await LoadForUpdate(b => b.Id == bookingId && b.ClientId == clientId);
+
+        if (booking.Status != BookingStatusEnu.Accepted)
+            throw new ConflictException("Só é possível informar pagamento de um agendamento aceito e ainda não pago.");
+
+        booking.PagamentoInformadoEm ??= DateTime.UtcNow;
+        await context.SaveChangesAsync();
+        return Map(booking);
+    }
+
+    /// <summary>Dono confirma que o dinheiro entrou na conta dele: Accepted -> Paid.</summary>
+    public async Task<BookingResponse> ConfirmPaymentAsync(Guid donoId, Guid bookingId)
+    {
+        var booking = await LoadForOwner(donoId, bookingId);
+
+        if (booking.Status != BookingStatusEnu.Accepted)
+            throw new ConflictException("Só é possível confirmar o pagamento de agendamentos aceitos.");
+
+        booking.Status = BookingStatusEnu.Paid;
+        booking.PagoEm = DateTime.UtcNow;
+        await context.SaveChangesAsync();
+        return Map(booking);
+    }
+
+    /// <summary>Dono não encontrou o pagamento: limpa o aviso e o cliente pode tentar de novo.</summary>
+    public async Task<BookingResponse> DenyPaymentAsync(Guid donoId, Guid bookingId)
+    {
+        var booking = await LoadForOwner(donoId, bookingId);
+
+        if (booking.Status != BookingStatusEnu.Accepted)
+            throw new ConflictException("Só é possível recusar o aviso de pagamento de agendamentos aceitos.");
+
+        booking.PagamentoInformadoEm = null;
+        await context.SaveChangesAsync();
+        return Map(booking);
+    }
+
+    private async Task<Booking> LoadForOwner(Guid donoId, Guid bookingId)
+    {
+        var carWash = await context.CarWashes.AsNoTracking().FirstOrDefaultAsync(c => c.DonoId == donoId)
+            ?? throw new NotFoundException("Nenhum lava-jato encontrado para este proprietário.");
+        return await LoadForUpdate(b => b.Id == bookingId && b.CarWashId == carWash.Id);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -295,6 +373,7 @@ public class BookingService(ApplicationDbContext context) : IBookingService
         Valor = b.Valor,
         Status = b.Status,
         ClientId = b.ClientId,
-        ClienteNome = b.Client.Nome
+        ClienteNome = b.Client.Nome,
+        PagamentoInformado = b.PagamentoInformadoEm is not null
     };
 }
