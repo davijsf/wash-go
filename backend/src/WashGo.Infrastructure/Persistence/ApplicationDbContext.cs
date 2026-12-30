@@ -18,6 +18,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<ServicePrice> ServicePrices => Set<ServicePrice>();
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+    public DbSet<Review> Reviews => Set<Review>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -52,10 +53,14 @@ public class ApplicationDbContext : DbContext
 
             entity.Property(u => u.TipoUsuario)
                 .IsRequired();
+
+            entity.Property(u => u.Cidade).HasMaxLength(80);
+            entity.Property(u => u.Estado).HasMaxLength(2);
         });
 
         modelBuilder.Entity<Vehicle>()
         .HasQueryFilter(v => !v.IsDeleted);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+
     }
 }

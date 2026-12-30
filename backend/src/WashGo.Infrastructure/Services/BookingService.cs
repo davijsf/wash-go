@@ -141,7 +141,19 @@ public class BookingService(ApplicationDbContext context) : IBookingService
             .OrderByDescending(b => b.DataHora)
             .Take(200)
             .ToListAsync();
-        return bookings.Select(Map).ToList();
+
+        var ids = bookings.Select(b => b.Id).ToList();
+        var reviews = await context.Reviews.AsNoTracking()
+            .Where(r => ids.Contains(r.BookingId))
+            .Select(r => new { r.BookingId, r.Id, r.Nota })
+            .ToDictionaryAsync(r => r.BookingId);
+
+        return bookings.Select(b =>
+        {
+            var dto = Map(b);
+            if (reviews.TryGetValue(b.Id, out var r)) { dto.AvaliacaoId = r.Id; dto.AvaliacaoNota = r.Nota; }
+            return dto;
+        }).ToList();
     }
 
     public async Task<BookingResponse> CancelAsClientAsync(Guid clientId, Guid bookingId)

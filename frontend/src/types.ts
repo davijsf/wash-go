@@ -14,6 +14,8 @@ export interface Me {
   email: string
   telefone: string | null
   tipoUsuario: TipoUsuario
+  cidade?: string | null
+  estado?: string | null
 }
 
 export interface RegisterPayload {
@@ -47,6 +49,9 @@ export interface CarWash {
   estado: string
   cep: string | null
   horarios: BusinessHours[]
+  nota?: number,
+  totalAvaliacoes?: number,
+  precoMinimo?: number | null
 }
 
 export interface SaveCarWashPayload {

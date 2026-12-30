@@ -53,6 +53,10 @@ builder.Services.AddScoped<IServiceCatalogService, ServiceCatalogService>();
 // Serviços de cadastro de chave Pix
 builder.Services.AddScoped<IPixKeyService, PixKeyService>();
 
+// Serviços de Avaliação e MeuPerfil
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
+
 // Serviços da api da tabela FIPE
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<IFipeService, FipeService>(client =>

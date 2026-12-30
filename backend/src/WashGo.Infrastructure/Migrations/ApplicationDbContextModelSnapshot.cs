@@ -173,6 +173,48 @@ namespace WashGo.Infrastructure.Migrations
                     b.ToTable("CarWashes");
                 });
 
+            modelBuilder.Entity("WashGo.Domain.Entities.Review", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CarWashId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Nota")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId")
+                        .IsUnique();
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("CarWashId", "CriadoEm");
+
+                    b.ToTable("Reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Reviews_Nota", "\"Nota\" BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("WashGo.Domain.Entities.ServicePrice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -240,10 +282,18 @@ namespace WashGo.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Cidade")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Estado")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
 
                     b.Property<string>("Foto")
                         .HasMaxLength(500)
@@ -368,6 +418,33 @@ namespace WashGo.Infrastructure.Migrations
                         .HasForeignKey("DonoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("WashGo.Domain.Entities.Review", b =>
+                {
+                    b.HasOne("WashGo.Domain.Entities.Booking", "Booking")
+                        .WithOne()
+                        .HasForeignKey("WashGo.Domain.Entities.Review", "BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WashGo.Domain.Entities.CarWash", "CarWash")
+                        .WithMany()
+                        .HasForeignKey("CarWashId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WashGo.Domain.Entities.User", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+
+                    b.Navigation("CarWash");
+
+                    b.Navigation("Client");
                 });
 
             modelBuilder.Entity("WashGo.Domain.Entities.ServicePrice", b =>

@@ -8,6 +8,8 @@ import {
   type CarWash, type CarWashService, type Vehicle, type Slot,
 } from '../services/booking'
 
+import { RatingBadge } from '../components/Stars'
+
 const panel = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6'
 const field = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10'
 const primary = 'inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-60'
@@ -161,6 +163,7 @@ export default function Book() {
               {filtered.map((c) => (
                 <article key={c.id} className={`${panel} flex flex-col transition hover:border-cyan-300`}>
                   <h2 className="text-lg font-bold text-slate-900">{c.nome}</h2>
+                  <div className="mt-1"> <RatingBadge nota={c.nota} total={c.totalAvaliacoes} /></div>
                   <p className="mt-1 line-clamp-2 text-sm text-slate-500">{c.descricao || 'Conheça os serviços disponíveis.'}</p>
                   <p className="mt-3 text-sm text-slate-500">📍 {c.rua}, {c.numero} - {c.bairro}<br />{c.cidade}/{c.estado}</p>
                   <button disabled={busy} onClick={() => chooseCarWash(c)} className={`${primary} mt-5`}>Selecionar →</button>

@@ -21,4 +21,7 @@ public class User {
     public string Telefone { get; set; } = string.Empty;
     public string? Foto { get; set; } = string.Empty;
     public UserTypeEnu TipoUsuario { get; set; }
+
+    public string ? Cidade { get; set; }
+    public string ? Estado { get; set; }
 }

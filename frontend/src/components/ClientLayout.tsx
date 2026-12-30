@@ -11,8 +11,8 @@ const navItems = [
   { label: 'Buscar lava-jato', to: '/agendar', icon: Search, active: true },
   { label: 'Agendamentos', to: '/meus-agendamentos', icon: CalendarDays, active: true },
   { label: 'Meus carros', to: '/meus-carros', icon: Car, active: true },
-  { label: 'Meu perfil', to: '/perfil', icon: User, active: false },
-  { label: 'Avaliações', to: '/avaliacoes', icon: Star, active: false },
+  { label: 'Meu perfil', to: '/meu-perfil', icon: User, active: true },
+  { label: 'Avaliações', to: '/avaliacoes', icon: Star, active: true },
 ]
 
 export default function ClientLayout({ children }: Props) {

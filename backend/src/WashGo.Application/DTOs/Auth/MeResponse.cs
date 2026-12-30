@@ -9,4 +9,6 @@ public class MeResponse
     public string Email { get; set; } = string.Empty;
     public string? Telefone { get; set; }
     public UserTypeEnu TipoUsuario { get; set; }
+    public string? Cidade { get; set; }
+    public string? Estado { get; set; }
 }

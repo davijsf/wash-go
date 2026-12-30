@@ -22,7 +22,7 @@ export default function OwnerLayout({ children }: Props) {
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
       <aside className="border-b border-slate-200 bg-[#111827] text-slate-100 lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col lg:border-b-0 lg:border-r lg:border-slate-800">
         <div className="flex items-center justify-between px-5 py-5 lg:px-6">
-          <NavLink to="/" className="text-2xl font-extrabold tracking-tight">Wash<span className="text-cyan-400">Go</span><span className="ml-2 text-lg">🚘</span></NavLink>
+          <NavLink to="/" className="text-2xl font-extrabold tracking-tight">Wash<span className="text-cyan-400">Go</span></NavLink>
           <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-300 lg:hidden">Painel do dono</span>
         </div>
         <div className="hidden px-6 pb-4 lg:block">

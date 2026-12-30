@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ClientLayout from '../components/ClientLayout'
 import PixTransfer from '../components/PixTransfer'
+import ReviewForm from '../components/ReviewForm'
+import { Stars } from '../components/Stars'
 import { getErrorMessage } from '../lib/api'
 import { cancelBooking, getMyBookings } from '../services/booking'
 
@@ -15,6 +17,8 @@ interface Booking {
   valor: number
   status: string | number
   pagamentoInformado?: boolean
+  avaliacaoId?: string | null
+  avaliacaoNota?: number | null
 }
 
 const TZ = 'America/Sao_Paulo'
@@ -23,7 +27,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   Pending: { label: 'Aguardando confirmação', cls: 'bg-amber-50 text-amber-700' },
   Accepted: { label: 'Aceito · aguardando pagamento', cls: 'bg-cyan-50 text-cyan-700' },
   Paid: { label: 'Pago', cls: 'bg-emerald-50 text-emerald-700' },
-  Completed: { label: 'Concluído', cls: 'bg-green-200 text-green-700' },
+  Completed: { label: 'Concluído', cls: 'bg-slate-100 text-slate-600' },
   Rejected: { label: 'Recusado', cls: 'bg-red-50 text-red-700' },
   Canceled: { label: 'Cancelado', cls: 'bg-slate-100 text-slate-500' },
 }
@@ -40,6 +44,7 @@ export default function MyBookings() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [paying, setPaying] = useState<string | null>(null)
+  const [reviewing, setReviewing] = useState<string | null>(null)
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
@@ -95,6 +100,13 @@ export default function MyBookings() {
                 {canPay && !informed && paying !== b.id && <div className="mt-4 rounded-xl bg-cyan-50 p-4 text-sm text-cyan-800">O lava-jato aceitou seu pedido! Pague via Pix para garantir o horário.<button onClick={() => setPaying(b.id)} className="mt-3 block rounded-xl bg-cyan-600 px-4 py-2.5 font-semibold text-white hover:bg-cyan-700 sm:ml-4 sm:mt-0 sm:inline-block">Pagar com Pix</button></div>}
                 {informed && <div className="mt-4 rounded-xl bg-violet-50 p-4 text-sm text-violet-800">Você informou o pagamento. Assim que o lava-jato confirmar o recebimento, seu horário fica garantido.<button onClick={() => setPaying(b.id)} className="ml-3 font-semibold underline">Ver Pix de novo</button></div>}
                 {paying === b.id && <PixTransfer bookingId={b.id} onClose={() => setPaying(null)} onInformed={() => { void load() }} />}
+                {b.status === 'Completed' && (b.avaliacaoNota ? (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-600"><span>Sua avaliação: <Stars value={b.avaliacaoNota} size="text-lg" /></span><Link to="/avaliacoes" className="font-semibold text-cyan-700 hover:underline">Ver ou editar</Link></div>
+                ) : reviewing === b.id ? (
+                  <ReviewForm bookingId={b.id} onCancel={() => setReviewing(null)} onSaved={() => { setReviewing(null); void load() }} />
+                ) : (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-900"><span>Serviço concluído! Como foi o atendimento?</span><button onClick={() => setReviewing(b.id)} className="rounded-xl bg-cyan-600 px-4 py-2 font-semibold text-white hover:bg-cyan-700">Avaliar</button></div>
+                ))}
                 {canCancel && <div className="mt-4 border-t border-slate-100 pt-4"><button disabled={busy === b.id} onClick={() => cancel(b)} className="rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60">Cancelar agendamento</button></div>}
               </article>
             )

@@ -9,6 +9,9 @@ export interface CarWash {
   bairro: string
   cidade: string
   estado: string
+  nota?: number 
+  totalAvaliacoes?: number
+  precoMinimo?: number | null
 }
 
 export interface ServicePrice {
@@ -71,10 +74,6 @@ export interface CreateVehicleRequest {
   category: string
   color?: string | null
 }
-
-export interface Slot { inicio: string; hora: string} 
-export interface Availability { data: string; 
-  duracaoMinutos: number; horarios: Slot[] }
 
 export async function getAvailability(carWashId: string, 
   serviceId: string, date: string) {

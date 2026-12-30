@@ -14,6 +14,10 @@ import Payments from './pages/Payments'
 
 import OwnerLayout from './components/OwnerLayout'
 
+import Profile from './pages/Profile'
+import MyReviews from './pages/MyReviews'
+import OwnerReviews from './pages/OwnerReviews'
+
 export default function App() {
   return (
     <Routes>
@@ -28,6 +32,8 @@ export default function App() {
         <Route path='/agendar' element={<Book />}/>
         <Route path='/meus-agendamentos' element={<MyBookings />}/>
         <Route path='/meus-carros' element={<MyCars />} />
+        <Route path="/meu-perfil" element={<Profile />} />
+        <Route path="/avaliacoes" element={<MyReviews />} />
       </Route>
 
       <Route element={<ProtectedRoute role="DONO" />}>
@@ -59,6 +65,8 @@ export default function App() {
           path="/pagamentos" 
           element={<OwnerLayout><Payments /></OwnerLayout>}
         />
+        <Route path="/avaliacoes-recebidas" 
+          element={<OwnerLayout><OwnerReviews /></OwnerLayout>} />
       </Route>
     </Routes>
   )

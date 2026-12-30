@@ -19,4 +19,6 @@ public class BookingResponse
     public Guid ClientId { get; set; }
     public string ClienteNome { get; set; } = string.Empty;
     public bool PagamentoInformado { get; set; }
+    public Guid? AvaliacaoId { get; set; }
+    public int? AvaliacaoNota { get; set; }
 }

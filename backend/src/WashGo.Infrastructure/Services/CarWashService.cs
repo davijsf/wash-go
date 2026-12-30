@@ -5,6 +5,7 @@ using WashGo.Application.DTOs.CarWashes;
 using WashGo.Application.Exceptions;
 using WashGo.Application.Interfaces;
 using WashGo.Domain.Entities;
+using WashGo.Domain.Enums;
 using WashGo.Infrastructure.Persistence;
 
 namespace WashGo.Infrastructure.Services;
@@ -111,24 +112,55 @@ public class CarWashService(ApplicationDbContext context) : ICarWashService
         return ToResponse(carWash);
     }
 
-    public async Task<List<PublicCarWashResponse>> GetAllAsync()
+    // Substitui o GetAllAsync atual em CarWashService (precisa de: using WashGo.Domain.Enums;)
+    public async Task<List<PublicCarWashResponse>> GetAllAsync(
+        string? estado = null, string? cidade = null, string? ordenarPor = null, int? limite = null)
     {
-        return await context.CarWashes
-            .AsNoTracking()
-            .OrderBy(c => c.Nome)
-            .Select(c => new PublicCarWashResponse
-            {
-                Id = c.Id,
-                Nome = c.Nome,
-                Descricao = c.Descricao,
-                Rua = c.Rua,
-                Numero = c.Numero,
-                Bairro = c.Bairro,
-                Cidade = c.Cidade,
-                Estado = c.Estado
-            })
-            .ToListAsync();
+        var query = context.CarWashes.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(estado))
+        {
+            var uf = estado.Trim().ToLower();
+            query = query.Where(c => c.Estado.ToLower() == uf);
+        }
+        if (!string.IsNullOrWhiteSpace(cidade))
+        {
+            var city = cidade.Trim().ToLower();
+            query = query.Where(c => c.Cidade.ToLower() == city);
+        }
+
+        var projected = query.Select(c => new PublicCarWashResponse
+        {
+            Id = c.Id,
+            Nome = c.Nome,
+            Descricao = c.Descricao,
+            Rua = c.Rua,
+            Numero = c.Numero,
+            Bairro = c.Bairro,
+            Cidade = c.Cidade,
+            Estado = c.Estado,
+            Nota = context.Reviews.Where(r => r.CarWashId == c.Id).Average(r => (double?)r.Nota) ?? 0,
+            TotalAvaliacoes = context.Reviews.Count(r => r.CarWashId == c.Id),
+            PrecoMinimo = c.Servicos
+                .Where(s => s.Status == ServiceStatusEnu.ATIVO)
+                .SelectMany(s => s.Precos)
+                .Min(p => (decimal?)p.Price)
+        });
+
+        var byRating = string.Equals(ordenarPor, "nota", StringComparison.OrdinalIgnoreCase);
+        if (byRating)
+            projected = projected.Where(x => x.TotalAvaliacoes > 0)
+                .OrderByDescending(x => x.Nota).ThenByDescending(x => x.TotalAvaliacoes).ThenBy(x => x.Nome);
+        else
+            projected = projected.OrderBy(x => x.Nome);
+
+        if (limite is > 0) projected = projected.Take(Math.Min(limite.Value, 50));
+
+        var list = await projected.ToListAsync();
+        foreach (var item in list) item.Nota = Math.Round(item.Nota, 1);
+        return list;
     }
+
 
     // ---------- helpers ----------
 

@@ -119,7 +119,9 @@ public class AuthService : IAuthService
             Nome = user.Nome,
             Email = user.Email,
             Telefone = user.Telefone,
-            TipoUsuario = user.TipoUsuario
+            TipoUsuario = user.TipoUsuario,
+            Cidade = user.Cidade,
+            Estado = user.Estado
         };
     }
 
